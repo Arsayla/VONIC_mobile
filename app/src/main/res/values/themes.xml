@@ -20,6 +20,10 @@
         <item name="android:navigationBarColor">@color/neutral_white</item>
         <item name="android:windowLightNavigationBar">true</item>
 
+        <!-- Font Family -->
+        <item name="android:fontFamily">@font/be_vietnam_pro</item>
+        <item name="fontFamily">@font/be_vietnam_pro</item>
+
         <!-- Default Button & Card Styles -->
         <item name="materialButtonStyle">@style/Widget.Vonic.Button.Primary</item>
     </style>

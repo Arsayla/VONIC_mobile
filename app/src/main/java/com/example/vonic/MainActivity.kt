@@ -13,11 +13,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+import androidx.lifecycle.lifecycleScope
 import androidx.transition.ChangeBounds
 import androidx.transition.Fade
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
 import com.example.vonic.databinding.ActivityMainBinding
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -35,6 +37,25 @@ class MainActivity : AppCompatActivity() {
         setupFaqAccordion()
         setupHistorySection()
         setupBottomNavigation()
+        loadActivePoll()
+    }
+
+    private fun loadActivePoll() {
+        lifecycleScope.launch {
+            VonicRepository.polls().onSuccess { polls ->
+                val active = polls.firstOrNull { it.status.equals("active", true) } ?: polls.firstOrNull()
+                if (active != null) {
+                    binding.tvPollTitle.text = active.title
+                    binding.tvPollSubtitle.text = HtmlCompat.fromHtml(
+                        "Terima kasih telah berpartisipasi dalam <b>${active.title}</b>",
+                        HtmlCompat.FROM_HTML_MODE_LEGACY
+                    )
+                    if (active.totalVoters != null) {
+                        binding.tvParticipants.text = active.totalVoters.toString()
+                    }
+                }
+            }
+        }
     }
 
     /**
@@ -59,8 +80,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupHeader() {
+        val prefs = getSharedPreferences("vonic_prefs", android.content.Context.MODE_PRIVATE)
+        val token = prefs.getString("auth_token", null)
+        if (!token.isNullOrEmpty()) {
+            ApiClient.token = token
+        }
+        val userName = prefs.getString("user_name", "Melisa Danuar, S.Kom") ?: "Melisa Danuar, S.Kom"
         // Format nama ringkas: kata pertama + inisial huruf pertama kata terakhir (misal "Melisa D.")
-        binding.tvUserName.text = formatDisplayName("Melisa Danuar, S.Kom")
+        binding.tvUserName.text = formatDisplayName(userName)
 
         // Kunci lebar dropdown secara dinamis agar 100% sama persis dengan lebar chip nama
         binding.userProfileChip.post {
@@ -88,24 +115,28 @@ class MainActivity : AppCompatActivity() {
         // Opsi 1: Profile
         binding.menuProfile.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Profil Pemilih")
-                .setMessage("Nama: Melisa Danuar, S.Kom\nRole: Dosen / Tendik DTEDI UGM\nStatus: Terverifikasi Aktif")
-                .setPositiveButton("OK", null)
-                .show()
+            val intent = Intent(this, ProfileActivity::class.java)
+            startActivity(intent)
         }
 
         // Opsi 2: Log Out
         binding.menuLogout.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Konfirmasi Keluar")
-                .setMessage("Apakah Anda yakin ingin keluar dari akun Vonic?")
-                .setPositiveButton("Log Out") { _, _ ->
-                    Toast.makeText(this, "Berhasil keluar dari akun Vonic.", Toast.LENGTH_SHORT).show()
+            VonicDialog.showConfirm(
+                activity = this,
+                title = "Konfirmasi Keluar",
+                message = "Apakah Anda yakin ingin keluar dari akun Vonic?",
+                positiveText = "Ya, Keluar",
+                negativeText = "Batal",
+                isDanger = true
+            ) {
+                TokenStore.clear(this)
+                val intent = Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-                .setNegativeButton("Batal", null)
-                .show()
+                startActivity(intent)
+                finish()
+            }
         }
 
         // Menutup dropdown otomatis jika pengguna scroll / klik area konten
@@ -173,7 +204,9 @@ class MainActivity : AppCompatActivity() {
         )
 
         binding.btnVoteNow.setOnClickListener {
-            showVotingDialog()
+            // Membuka Alur Formulir Voting (VotingActivity)
+            val intent = Intent(this, VotingActivity::class.java)
+            startActivity(intent)
         }
     }
 
@@ -255,19 +288,27 @@ class MainActivity : AppCompatActivity() {
         }
 
         binding.btnViewHistoryResult1.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hasil Piknik DTEDI 2025")
-                .setMessage("Destinasi Terpilih: Pantai Indrayanti, Yogyakarta\nTotal Partisipan: 200 orang")
-                .setPositiveButton("Tutup", null)
-                .show()
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = "Piknik Sivitas DTEDI 2025",
+                destination = "Pantai Menganti & Goa Jatijajar",
+                details = "Kebumen, Jawa Tengah � Jarak 140 Km � Durasi 2 Hari 1 Malam",
+                shirtChoice = "Kaos Desain A (Navy Blue)",
+                participants = "200 Sivitas",
+                rating = "4.8"
+            )
         }
 
         binding.btnViewHistoryResult2.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hasil Piknik DTEDI 2024")
-                .setMessage("Destinasi Terpilih: Kaliurang Park, Sleman\nTotal Partisipan: 185 orang")
-                .setPositiveButton("Tutup", null)
-                .show()
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = "Piknik Sivitas DTEDI 2024",
+                destination = "Kaliurang Park & Lava Tour Merapi",
+                details = "Sleman, D.I. Yogyakarta � Jarak 35 Km � Durasi 1 Hari",
+                shirtChoice = "Kaos Desain B (Light Gray)",
+                participants = "185 Sivitas",
+                rating = "4.7"
+            )
         }
     }
 
@@ -281,3 +322,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+

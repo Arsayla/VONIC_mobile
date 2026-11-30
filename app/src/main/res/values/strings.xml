@@ -1,3 +1,5 @@
 <resources>
     <string name="app_name">VONIC</string>
+    <string name="departemen_line1">Departemen Teknik Elektro dan Informatika</string>
+    <string name="departemen_line2">Universitas Gadjah Mada</string>
 </resources>

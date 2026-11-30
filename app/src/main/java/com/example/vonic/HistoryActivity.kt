@@ -3,6 +3,7 @@ package com.example.vonic
 import android.os.Bundle
 import android.view.View
 import android.widget.Toast
+import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
@@ -75,23 +76,27 @@ class HistoryActivity : AppCompatActivity() {
 
         binding.menuProfile.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Profil Pemilih")
-                .setMessage("Nama: Melisa Danuar, S.Kom\nRole: Dosen / Tendik DTEDI UGM\nStatus: Terverifikasi Aktif")
-                .setPositiveButton("OK", null)
-                .show()
+            val intent = Intent(this, ProfileActivity::class.java)
+            startActivity(intent)
         }
 
         binding.menuLogout.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Konfirmasi Keluar")
-                .setMessage("Apakah Anda yakin ingin keluar dari akun Vonic?")
-                .setPositiveButton("Log Out") { _, _ ->
-                    Toast.makeText(this, "Berhasil keluar dari akun Vonic.", Toast.LENGTH_SHORT).show()
+            VonicDialog.showConfirm(
+                activity = this,
+                title = "Konfirmasi Keluar",
+                message = "Apakah Anda yakin ingin keluar dari akun Vonic?",
+                positiveText = "Ya, Keluar",
+                negativeText = "Batal",
+                isDanger = true
+            ) {
+                TokenStore.clear(this)
+                val intent = Intent(this, LoginActivity::class.java).apply {
+                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
                 }
-                .setNegativeButton("Batal", null)
-                .show()
+                startActivity(intent)
+                finish()
+            }
         }
 
         binding.scrollView.setOnTouchListener { _, _ ->
@@ -178,27 +183,39 @@ class HistoryActivity : AppCompatActivity() {
 
     private fun setupHistoryCards() {
         binding.btnViewHistory1.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hasil Piknik DTEDI 2025")
-                .setMessage("Destinasi Terpilih: Pantai Indrayanti, Yogyakarta\nTotal Partisipan: 200 orang\nStatus: Selesai")
-                .setPositiveButton("Tutup", null)
-                .show()
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = "Piknik Sivitas DTEDI 2025",
+                destination = "Pantai Menganti & Goa Jatijajar",
+                details = "Kebumen, Jawa Tengah � Jarak 140 Km � Durasi 2 Hari 1 Malam",
+                shirtChoice = "Kaos Desain A (Navy Blue)",
+                participants = "200 Sivitas",
+                rating = "4.8"
+            )
         }
 
         binding.btnViewHistory2.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hasil Piknik DTEDI 2024")
-                .setMessage("Destinasi Terpilih: Kaliurang Park, Sleman\nTotal Partisipan: 185 orang\nStatus: Selesai")
-                .setPositiveButton("Tutup", null)
-                .show()
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = "Piknik Sivitas DTEDI 2024",
+                destination = "Kaliurang Park & Lava Tour Merapi",
+                details = "Sleman, D.I. Yogyakarta � Jarak 35 Km � Durasi 1 Hari",
+                shirtChoice = "Kaos Desain B (Light Gray)",
+                participants = "185 Sivitas",
+                rating = "4.7"
+            )
         }
 
         binding.btnViewHistory3.setOnClickListener {
-            AlertDialog.Builder(this)
-                .setTitle("Hasil Piknik DTEDI 2023")
-                .setMessage("Destinasi Terpilih: Pantai Parangtritis & Mangunan, Bantul\nTotal Partisipan: 192 orang\nStatus: Selesai")
-                .setPositiveButton("Tutup", null)
-                .show()
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = "Piknik Sivitas DTEDI 2023",
+                destination = "Pantai Parangtritis & Hutan Pinus Mangunan",
+                details = "Bantul, D.I. Yogyakarta � Jarak 45 Km � Durasi 1 Hari",
+                shirtChoice = "Kaos Desain A (Hitam)",
+                participants = "192 Sivitas",
+                rating = "4.6"
+            )
         }
     }
 
@@ -214,3 +231,4 @@ class HistoryActivity : AppCompatActivity() {
         }
     }
 }
+

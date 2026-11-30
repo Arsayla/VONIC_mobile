@@ -1,0 +1,2001 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainVoting"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/neutral_bg"
+    tools:context=".VotingActivity">
+
+    <!-- = 1. TOP APP BAR = -->
+    <androidx.constraintlayout.widget.ConstraintLayout
+        android:id="@+id/headerBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/neutral_white"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <!-- Logo Vonic -->
+        <ImageView
+            android:id="@+id/ivLogo"
+            android:layout_width="100dp"
+            android:layout_height="32dp"
+            android:contentDescription="Logo Vonic"
+            android:scaleType="fitStart"
+            android:src="@drawable/logo_vonic"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+        <!-- Tombol Batalkan (Merah) -->
+        <LinearLayout
+            android:id="@+id/btnCancelVoting"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="8dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Batalkan"
+                android:textColor="@color/accent_danger"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="4dp"
+                android:contentDescription="Batalkan"
+                android:src="@drawable/ic_close" />
+        </LinearLayout>
+    </androidx.constraintlayout.widget.ConstraintLayout>
+
+    <!-- = 2. STEPPER PROGRESS BAR (HANYA MUNCUL DI STEP 1-4) = -->
+    <LinearLayout
+        android:id="@+id/stepperBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/neutral_bg"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="8dp"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/headerBar">
+
+        <TextView
+            android:id="@+id/pillStep1"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_step_active"
+            android:gravity="center"
+            android:text="Peserta"
+            android:textColor="@color/neutral_white"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/pillStep2"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1.2"
+            android:background="@drawable/bg_step_inactive"
+            android:gravity="center"
+            android:text="Paket Wisata"
+            android:textColor="@color/primary_main"
+            android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/pillStep3"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_step_inactive"
+            android:gravity="center"
+            android:text="Kaos"
+            android:textColor="@color/primary_main"
+            android:textSize="11.5sp" />
+
+        <TextView
+            android:id="@+id/pillStep4"
+            android:layout_width="0dp"
+            android:layout_height="36dp"
+            android:layout_weight="1.1"
+            android:background="@drawable/bg_step_inactive"
+            android:gravity="center"
+            android:text="Hasil akhir"
+            android:textColor="@color/primary_main"
+            android:textSize="11.5sp" />
+    </LinearLayout>
+
+    <!-- = 3. SCROLLABLE CONTENT FOR STEPS = -->
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scrollVoting"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottomActionBar"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/stepperBar">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <!-- ============================================== -->
+            <!-- SECTION STEP 1: PEMBAGIAN PESERTA              -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/layoutStep1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="visible">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_step_inactive"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="1/4"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Peserta"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="Bagaimana rencana pembagian peserta piknik yang Anda harapkan?"
+                        android:textColor="@color/neutral_text"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Pilihan ini menentukan alokasi armada bus, pengaturan kamar hotel/villa, serta pembagian sesi santai antar civitas akademika DTEDI Sekolah Vokasi UGM."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardOptionSeparate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_card_unselected"
+                    android:clickable="true"
+                    android:elevation="1dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <View
+                        android:id="@+id/radioSeparate"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:background="@drawable/bg_radio_unselected" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="Kelompok Dosen dan Tenaga Kependidikan (Tendik) dipisah"
+                        android:textColor="@color/neutral_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardOptionCombined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_card_unselected"
+                    android:clickable="true"
+                    android:elevation="1dp"
+                    android:focusable="true"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <View
+                        android:id="@+id/radioCombined"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:background="@drawable/bg_radio_unselected" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="Kelompok Dosen dan Tenaga Kependidikan (Tendik) digabung"
+                        android:textColor="@color/neutral_text"
+                        android:textSize="13sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_info_callout"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Info"
+                        android:src="@drawable/ic_info_circle" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Suara Anda bersifat rahasia dan hanya dapat diberikan satu kali. Mohon perhatikan dan pertimbangkan pilihan Anda dengan cermat sebelum mengirimkan suara."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ============================================== -->
+            <!-- SECTION STEP 2: PAKET WISATA                   -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/layoutStep2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_step_inactive"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="2/4"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Paket Wisata"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Silahkan memilih paket wisata yang diinginkan."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/btnFilterDistance"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_filter_chip"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Jarak"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <ImageView
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="Sort"
+                            android:src="@drawable/ic_sort" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnFilterDuration"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_filter_chip"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Lama Perjalanan"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp" />
+
+                        <ImageView
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="Sort"
+                            android:src="@drawable/ic_sort" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/btnFilterCategory"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_filter_chip"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingHorizontal="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Kategori"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp" />
+
+                        <ImageView
+                            android:layout_width="12dp"
+                            android:layout_height="12dp"
+                            android:layout_marginStart="4dp"
+                            android:contentDescription="Dropdown"
+                            android:src="@drawable/ic_chevron_down"
+                            app:tint="@color/primary_main" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- PAKET 1: Pantai Menganti -->
+                <LinearLayout
+                    android:id="@+id/cardPackageMenganti"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_unselected"
+                    android:clickable="true"
+                    android:elevation="1dp"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:id="@+id/radioMenganti"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_radio_selected"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvPackage1Title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Pantai Menganti"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1.6"
+                            android:background="@drawable/bg_photo_placeholder">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="Foto Pantai Menganti"
+                                android:textColor="@color/neutral_white"
+                                android:textSize="11sp" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_marginBottom="4dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder" />
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder_overlay">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:text="+2"
+                                    android:textColor="@color/neutral_white"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:contentDescription="Star"
+                            android:src="@drawable/ic_star" />
+
+                        <TextView
+                            android:id="@+id/tvPackage1Rating"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="4.7"
+                            android:textColor="@color/primary_main"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dikunjungi: 1"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TableLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:layout_width="110dp"
+                                android:text="Lokasi"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvPackage1Location"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:text="Pantai Menganti, Kebumen, Jawa Tengah."
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:text="Jarak"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvPackage1Distance"
+                                android:text="145 Km"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:text="Lama Perjalanan"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:text="2 Hari"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow>
+                            <TextView
+                                android:text="Benefit"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:text="Bis Pariwisata AC\nMakan 4x &amp; Snack"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+                    </TableLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Total Cashback"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Rp 550.000"
+                            android:textColor="@color/secondary_main"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- PAKET 2: Pantai Kartini -->
+                <LinearLayout
+                    android:id="@+id/cardPackageKartini"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_card_unselected"
+                    android:clickable="true"
+                    android:elevation="1dp"
+                    android:focusable="true"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:id="@+id/radioKartini"
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_marginEnd="10dp"
+                            android:background="@drawable/bg_radio_selected" />
+
+                        <TextView
+                            android:id="@+id/tvPackage2Title"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Pantai Kartini"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1.6"
+                            android:background="@drawable/bg_photo_placeholder">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="Foto Pantai Kartini"
+                                android:textColor="@color/neutral_white"
+                                android:textSize="11sp" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_marginBottom="4dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder" />
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder_overlay">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:text="+2"
+                                    android:textColor="@color/neutral_white"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:contentDescription="Star"
+                            android:src="@drawable/ic_star" />
+
+                        <TextView
+                            android:id="@+id/tvPackage2Rating"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="4.8"
+                            android:textColor="@color/primary_main"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dikunjungi: 2"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TableLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:layout_width="110dp"
+                                android:text="Lokasi"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvPackage2Location"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:text="Pantai Kartini, Jepara, Jawa Tengah."
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:text="Jarak"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvPackage2Distance"
+                                android:text="120 Km"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView
+                                android:text="Lama Perjalanan"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:id="@+id/tvPackage1Duration"
+                                android:text="2 Hari"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+
+                        <TableRow>
+                            <TextView
+                                android:text="Benefit"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp" />
+                            <TextView
+                                android:text="Bis Pariwisata AC\nMakan 4x &amp; Snack"
+                                android:textColor="@color/neutral_text"
+                                android:textSize="11.5sp"
+                                android:textStyle="bold" />
+                        </TableRow>
+                    </TableLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Total Cashback"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Rp 500.000"
+                            android:textColor="@color/secondary_main"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_info_callout"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Info"
+                        android:src="@drawable/ic_info_circle" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Suara Anda bersifat rahasia dan hanya dapat diberikan satu kali. Mohon perhatikan dan pertimbangkan pilihan Anda dengan cermat sebelum mengirimkan suara."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ============================================== -->
+            <!-- SECTION STEP 3: KAOS (MERCHANDISE)             -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/layoutStep3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_step_inactive"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="3/4"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Kaos (Merchandise)"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Silahkan memilih Desain Kaos &amp; Ukuran yang Anda inginkan."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <!-- Section Size Chart -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:text="Size Chart"
+                    android:textColor="@color/secondary_main"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <!-- Size Chart Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:orientation="vertical">
+
+                    <!-- Header Merah Bata -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_size_chart_header"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingVertical="10dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="IK INDOKONVEKSI"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="SIZE CHART KAOS &amp; POLO"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Tabel Dua Kolom Size Chart -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:padding="8dp">
+
+                        <!-- Kolom Kiri: S - XL -->
+                        <TableLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:stretchColumns="*">
+
+                            <TableRow android:background="#FFF5F5" android:paddingVertical="4dp">
+                                <TextView android:gravity="center" android:text="UKURAN" android:textColor="#8B1E1E" android:textSize="11sp" android:textStyle="bold" />
+                                <TextView android:gravity="center" android:text="PJG" android:textColor="#8B1E1E" android:textSize="11sp" android:textStyle="bold" />
+                                <TextView android:gravity="center" android:text="LBR" android:textColor="#8B1E1E" android:textSize="11sp" android:textStyle="bold" />
+                            </TableRow>
+
+                            <TableRow android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="S" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="68" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="48" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:background="#F0F7FF" android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="M" android:textColor="@color/primary_main" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="70" android:textColor="@color/primary_main" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="50" android:textColor="@color/primary_main" android:textStyle="bold" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="L" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="73" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="52" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="XL" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="75" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="54" android:textSize="11sp" />
+                            </TableRow>
+                        </TableLayout>
+
+                        <!-- Kolom Kanan: XXL - 5XL -->
+                        <TableLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:stretchColumns="*">
+
+                            <TableRow android:background="#8B1E1E" android:paddingVertical="4dp">
+                                <TextView android:gravity="center" android:text="UKURAN" android:textColor="@color/neutral_white" android:textSize="11sp" android:textStyle="bold" />
+                                <TextView android:gravity="center" android:text="PJG" android:textColor="@color/neutral_white" android:textSize="11sp" android:textStyle="bold" />
+                                <TextView android:gravity="center" android:text="LBR" android:textColor="@color/neutral_white" android:textSize="11sp" android:textStyle="bold" />
+                            </TableRow>
+
+                            <TableRow android:background="#FFF5F5" android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="XXL" android:textColor="#8B1E1E" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="77" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="56" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:background="#FFF5F5" android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="3XL" android:textColor="#8B1E1E" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="79" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="58" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:background="#FFF5F5" android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="4XL" android:textColor="#8B1E1E" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="81" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="60" android:textSize="11sp" />
+                            </TableRow>
+
+                            <TableRow android:background="#FFF5F5" android:paddingVertical="3dp">
+                                <TextView android:gravity="center" android:text="5XL" android:textColor="#8B1E1E" android:textStyle="bold" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="83" android:textSize="11sp" />
+                                <TextView android:gravity="center" android:text="62" android:textSize="11sp" />
+                            </TableRow>
+                        </TableLayout>
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Section Desain Kaos -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Desain Kaos"
+                        android:textColor="@color/secondary_main"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Pilih 1 dari 3 opsi"
+                        android:textColor="@color/primary_main"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <!-- Horizontal Scroll Kaos Cards -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:clipToPadding="false"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal">
+
+                        <!-- Desain 1: Kaos A (Terpilih) -->
+                        <LinearLayout
+                            android:id="@+id/cardShirtA"
+                            android:layout_width="220dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:background="@drawable/bg_card_unselected"
+                            android:clickable="true"
+                            android:elevation="1dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:id="@+id/radioShirtA"
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:background="@drawable/bg_radio_unselected" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:text="Kaos A"
+                                    android:textColor="@color/secondary_main"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="220dp"
+                                android:layout_marginTop="10dp"
+                                android:background="#F5EBE1">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:text="Desain Kaos A\n(Cream Polo)"
+                                    android:textColor="#8D6E63"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </LinearLayout>
+
+                        <!-- Desain 2: Kaos B -->
+                        <LinearLayout
+                            android:id="@+id/cardShirtB"
+                            android:layout_width="220dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="12dp"
+                            android:background="@drawable/bg_card_unselected"
+                            android:clickable="true"
+                            android:elevation="1dp"
+                            android:focusable="true"
+                            android:orientation="vertical"
+                            android:padding="12dp">
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <View
+                                    android:id="@+id/radioShirtB"
+                                    android:layout_width="18dp"
+                                    android:layout_height="18dp"
+                                    android:background="@drawable/bg_radio_unselected" />
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:text="Kaos B"
+                                    android:textColor="@color/secondary_main"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="220dp"
+                                android:layout_marginTop="10dp"
+                                android:background="#ECEFF1">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:text="Desain Kaos B\n(Navy Casual)"
+                                    android:textColor="#455A64"
+                                    android:textSize="12sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- Section Ukuran Kaos -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:text="Ukuran Kaos"
+                    android:textColor="@color/secondary_main"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <!-- Size Selector Row: [S] [M] [L] [XL] [XXL] [3XL] -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnSizeS"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="S"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSizeM"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="M"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSizeL"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="L"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSizeXL"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="XL"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSizeXXL"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="XXL"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnSize3XL"
+                        android:layout_width="0dp"
+                        android:layout_height="36dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_size_pill_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:gravity="center"
+                        android:text="3XL"
+                        android:textColor="@color/primary_main"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_info_callout"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Info"
+                        android:src="@drawable/ic_info_circle" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Suara Anda bersifat rahasia dan hanya dapat diberikan satu kali. Mohon perhatikan dan pertimbangkan pilihan Anda dengan cermat sebelum mengirimkan suara."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ============================================== -->
+            <!-- SECTION STEP 4: HASIL AKHIR (KONFIRMASI)       -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/layoutStep4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_step_inactive"
+                            android:paddingHorizontal="8dp"
+                            android:paddingVertical="3dp"
+                            android:text="4/4"
+                            android:textColor="@color/primary_main"
+                            android:textSize="11.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:text="Hasil Akhir"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:text="Silahkan periksa kembali seluruh pilihan Anda sebelum mengirimkan suara."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <!-- Ringkasan 1: Peserta -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_button_primary"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:text="Peserta"
+                    android:textColor="@color/neutral_white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card"
+                    android:elevation="1dp"
+                    android:padding="14dp">
+
+                    <TextView
+                        android:id="@+id/tvSummaryParticipant"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Dosen dan Tenaga Didik DTEDI dipisah."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Ringkasan 2: Paket Wisata -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_button_primary"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:text="Paket Wisata"
+                    android:textColor="@color/neutral_white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_card_selected"
+                    android:elevation="1dp"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/bg_radio_selected" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryPackageTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Pantai Menganti"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="120dp"
+                        android:layout_marginTop="10dp"
+                        android:orientation="horizontal">
+
+                        <FrameLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1.6"
+                            android:background="@drawable/bg_photo_placeholder">
+
+                            <TextView
+                                android:id="@+id/tvSummaryPackagePhoto"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:text="Foto Destinasi Terpilih"
+                                android:textColor="@color/neutral_white"
+                                android:textSize="11sp" />
+                        </FrameLayout>
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_marginBottom="4dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder" />
+
+                            <FrameLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="0dp"
+                                android:layout_weight="1"
+                                android:background="@drawable/bg_photo_placeholder_overlay">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_gravity="center"
+                                    android:text="+2"
+                                    android:textColor="@color/neutral_white"
+                                    android:textSize="14sp"
+                                    android:textStyle="bold" />
+                            </FrameLayout>
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ImageView
+                            android:layout_width="14dp"
+                            android:layout_height="14dp"
+                            android:contentDescription="Star"
+                            android:src="@drawable/ic_star" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryRating"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:text="4.7"
+                            android:textColor="@color/primary_main"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <View
+                            android:layout_width="0dp"
+                            android:layout_height="1dp"
+                            android:layout_weight="1" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryVisited"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Dikunjungi: 1"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="11.5sp" />
+                    </LinearLayout>
+
+                    <TableLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp">
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView android:layout_width="110dp" android:text="Lokasi" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tvSummaryLocation" android:layout_width="0dp" android:layout_weight="1" android:text="Pantai Menganti, Kebumen, Jawa Tengah." android:textStyle="bold" android:textSize="11.5sp" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView android:text="Jarak" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tvSummaryDistance" android:text="145 Km" android:textStyle="bold" android:textSize="11.5sp" />
+                        </TableRow>
+
+                        <TableRow android:layout_marginBottom="4dp">
+                            <TextView android:text="Lama Perjalanan" android:textSize="11.5sp" />
+                            <TextView android:id="@+id/tvSummaryDuration" android:text="2 Hari" android:textStyle="bold" android:textSize="11.5sp" />
+                        </TableRow>
+
+                        <TableRow>
+                            <TextView android:text="Benefit" android:textSize="11.5sp" />
+                            <TextView android:text="Bis Pariwisata AC\nMakan 4x &amp; Snack" android:textStyle="bold" android:textSize="11.5sp" />
+                        </TableRow>
+                    </TableLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="Total Cashback"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="12.5sp" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryCashback"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Rp 550.000"
+                            android:textColor="@color/secondary_main"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Ringkasan 3: Kaos & Ukuran -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_button_primary"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="6dp"
+                    android:text="Kaos"
+                    android:textColor="@color/neutral_white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <!-- Foto Kaos Terpilih -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="140dp"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1.6"
+                        android:background="@drawable/bg_card"
+                        android:elevation="1dp"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:id="@+id/tvSummaryShirtName"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Kaos A"
+                            android:textColor="@color/primary_main"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <FrameLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginTop="6dp"
+                            android:background="#F5EBE1">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_gravity="center"
+                                android:gravity="center"
+                                android:text="PREVIEW\nCOLLECTION:\nKAOS A"
+                                android:textColor="#8D6E63"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- Ukuran Terpilih -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="140dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_card"
+                        android:elevation="1dp"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Ukuran"
+                            android:textColor="@color/neutral_text"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryShirtSize"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:text="XXL"
+                            android:textColor="@color/primary_main"
+                            android:textSize="22sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvSummaryShirtSizeFull"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Extra Large"
+                            android:textColor="@color/neutral_muted"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_info_callout"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:contentDescription="Info"
+                        android:src="@drawable/ic_info_circle" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Suara Anda bersifat rahasia dan hanya dapat diberikan satu kali. Mohon perhatikan dan pertimbangkan pilihan Anda dengan cermat sebelum mengirimkan suara."
+                        android:textColor="@color/neutral_text"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- ============================================== -->
+            <!-- SECTION STEP 5: VOTING SUCCESS (BERHASIL)      -->
+            <!-- ============================================== -->
+            <LinearLayout
+                android:id="@+id/layoutStepSuccess"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- Success Banner Hijau -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_success_banner"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="28dp"
+                        android:layout_height="28dp"
+                        android:contentDescription="Sukses"
+                        android:src="@drawable/ic_check_circle_green" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:layout_weight="1"
+                        android:lineSpacingMultiplier="1.25"
+                        android:text="Pilihanmu sudah tercatat! Terima kasih sudah ikut voting Piknik DTEDI 2026."
+                        android:textColor="#188F00"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Status Card Biru: Tahapan Voting 4/4 Selesai -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_success_card"
+                    android:elevation="2dp"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="TAHAPAN VOTING"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@drawable/bg_success_step_chip"
+                            android:paddingHorizontal="10dp"
+                            android:paddingVertical="4dp"
+                            android:text="4 / 4 Selesai"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- 4 Badges Completed Grid -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_success_step_chip"
+                            android:gravity="center"
+                            android:text="✓  Peserta"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_success_step_chip"
+                            android:gravity="center"
+                            android:text="✓  Paket Wisata"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_marginEnd="6dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_success_step_chip"
+                            android:gravity="center"
+                            android:text="✓  Kaos"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="36dp"
+                            android:layout_weight="1"
+                            android:background="@drawable/bg_success_step_chip"
+                            android:gravity="center"
+                            android:text="✓  Hasil akhir"
+                            android:textColor="@color/neutral_white"
+                            android:textSize="12sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Tombol Kembali ke Beranda di Tengah -->
+                <LinearLayout
+                    android:id="@+id/btnBackToHome"
+                    android:layout_width="wrap_content"
+                    android:layout_height="44dp"
+                    android:layout_gravity="center_horizontal"
+                    android:layout_marginTop="40dp"
+                    android:background="@drawable/bg_button_outline_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="24dp">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Kembali ke Beranda"
+                        android:textColor="@color/primary_main"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_marginStart="8dp"
+                        android:contentDescription="Home"
+                        android:src="@drawable/ic_home_solid" />
+                </LinearLayout>
+            </LinearLayout>
+
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+
+    <!-- = 4. BOTTOM ACTION BUTTON BAR = -->
+    <LinearLayout
+        android:id="@+id/bottomActionBar"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:background="@color/neutral_white"
+        android:elevation="8dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp"
+        app:layout_constraintBottom_toBottomOf="parent"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <LinearLayout
+            android:id="@+id/btnPreviousStep"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_button_outline_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:contentDescription="Sebelumnya"
+                android:src="@drawable/ic_arrow_left" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="Sebelumnya"
+                android:textColor="@color/primary_main"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/spacerStep1"
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1"
+            android:visibility="visible" />
+
+        <LinearLayout
+            android:id="@+id/btnNextStep"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_weight="1.2"
+            android:background="@drawable/bg_button_primary"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvNextButtonText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Selanjutnya"
+                android:textColor="@color/neutral_white"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Selanjutnya"
+                android:src="@drawable/ic_arrow_right"
+                app:tint="@color/neutral_white" />
+        </LinearLayout>
+    </LinearLayout>
+
+</androidx.constraintlayout.widget.ConstraintLayout>
+
