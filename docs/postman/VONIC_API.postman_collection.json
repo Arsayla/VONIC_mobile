@@ -1,0 +1,598 @@
+{
+  "info": {
+    "_postman_id": "b80b31ca-efd1-426c-aac5-7ec6573b0075",
+    "name": "SI Pemilihan Wisata (VONIC)",
+    "description": "Postman Collection resmi untuk SI Pemilihan Wisata (VONIC). Versi final 42 endpoint.\n\nFitur: OTP admin, Google SSO user, polling publik & voting multi-size kaos, profil + upload foto, notifikasi, manajemen admin lengkap (peserta, polling, desain kaos, paket wisata), publish/archive polling.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://127.0.0.1:8000/api", "type": "string" },
+    { "key": "token_admin", "value": "", "type": "string" },
+    { "key": "token_user", "value": "", "type": "string" }
+  ],
+  "item": [
+    {
+      "name": "01. Authentication",
+      "item": [
+        {
+          "name": "1. Request OTP (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n    \"email\": \"admin@ugm.ac.id\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/request-otp", "host": ["{{baseUrl}}"], "path": ["request-otp"] }
+          }
+        },
+        {
+          "name": "2. Verify OTP (Admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n    \"email\": \"admin@ugm.ac.id\",\n    \"otp\": \"123456\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/verify-otp", "host": ["{{baseUrl}}"], "path": ["verify-otp"] }
+          }
+        },
+        {
+          "name": "3. Login User Google (SSO)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n    \"id_token\": \"eyJhbGciOiJ...\"\n}", "options": { "raw": { "language": "json" } } },
+            "url": { "raw": "{{baseUrl}}/login-user", "host": ["{{baseUrl}}"], "path": ["login-user"] }
+          }
+        },
+        {
+          "name": "4. Logout",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/logout", "host": ["{{baseUrl}}"], "path": ["logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "02. Profile",
+      "item": [
+        {
+          "name": "1. Lihat Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/profile", "host": ["{{baseUrl}}"], "path": ["profile"] }
+          }
+        },
+        {
+          "name": "2. Update Profile + Foto",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama", "value": "Budi Santoso", "type": "text" },
+                { "key": "pekerjaan", "value": "Dosen", "type": "text" },
+                { "key": "unit_kerja", "value": "Fakultas Teknik", "type": "text" },
+                { "key": "no_telp", "value": "081234567890", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/profile", "host": ["{{baseUrl}}"], "path": ["profile"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "03. Polling",
+      "item": [
+        {
+          "name": "1. Polling All",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/polling", "host": ["{{baseUrl}}"], "path": ["polling"] }
+          }
+        },
+        {
+          "name": "2. Detail Polling",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/polling/1", "host": ["{{baseUrl}}"], "path": ["polling", "1"] }
+          }
+        },
+        {
+          "name": "3. Pilihan Polling",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/polling/1/pilihan", "host": ["{{baseUrl}}"], "path": ["polling", "1", "pilihan"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "04. Voting",
+      "item": [
+        {
+          "name": "1. Submit Vote",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"id_paket\": 1,\n    \"id_kaos\": 1,\n    \"items_kaos\": [\n        { \"id_ukuran\": 2, \"jumlah\": 1 },\n        { \"id_ukuran\": 3, \"jumlah\": 2 }\n    ]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/polling/1/vote", "host": ["{{baseUrl}}"], "path": ["polling", "1", "vote"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "05. Hasil Polling",
+      "item": [
+        {
+          "name": "1. Hasil Polling",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Accept", "value": "application/json", "type": "text" }],
+            "url": { "raw": "{{baseUrl}}/polling/1/hasil", "host": ["{{baseUrl}}"], "path": ["polling", "1", "hasil"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "06. Riwayat",
+      "item": [
+        {
+          "name": "1. Riwayat Voting",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/riwayat-voting", "host": ["{{baseUrl}}"], "path": ["riwayat-voting"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "07. Admin Dashboard",
+      "item": [
+        {
+          "name": "1. Dashboard Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/dashboard", "host": ["{{baseUrl}}"], "path": ["admin", "dashboard"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "08. Admin Peserta",
+      "item": [
+        {
+          "name": "1. All Peserta",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/peserta?page=1", "host": ["{{baseUrl}}"], "path": ["admin", "peserta"], "query": [{ "key": "page", "value": "1" }] }
+          }
+        },
+        {
+          "name": "2. Tambah Peserta",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nama\": \"Budi Santoso\",\n    \"nip\": \"197001012000031001\",\n    \"email\": \"budi@ugm.ac.id\",\n    \"pekerjaan\": \"Dosen\",\n    \"unit_kerja\": \"Fakultas Teknik\",\n    \"no_telp\": \"081234567890\",\n    \"kategori\": \"dosen\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/admin/peserta", "host": ["{{baseUrl}}"], "path": ["admin", "peserta"] }
+          }
+        },
+        {
+          "name": "3. Import Peserta (Excel/CSV)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [{ "key": "file", "type": "file", "src": "" }]
+            },
+            "url": { "raw": "{{baseUrl}}/admin/peserta/import", "host": ["{{baseUrl}}"], "path": ["admin", "peserta", "import"] }
+          }
+        },
+        {
+          "name": "4. Detail Peserta",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/peserta/1", "host": ["{{baseUrl}}"], "path": ["admin", "peserta", "1"] }
+          }
+        },
+        {
+          "name": "5. Update Peserta",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nama\": \"Budi Santoso Updated\",\n    \"no_telp\": \"089999888777\",\n    \"unit_kerja\": \"Fakultas MIPA\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/admin/peserta/1", "host": ["{{baseUrl}}"], "path": ["admin", "peserta", "1"] }
+          }
+        },
+        {
+          "name": "6. Hapus Peserta",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/peserta/1", "host": ["{{baseUrl}}"], "path": ["admin", "peserta", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "09. Admin Polling",
+      "item": [
+        {
+          "name": "1. All Polling Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling?page=1", "host": ["{{baseUrl}}"], "path": ["admin", "polling"], "query": [{ "key": "page", "value": "1" }] }
+          }
+        },
+        {
+          "name": "2. Tambah Polling",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nama_periode\": \"Pemilihan Wisata 2026\",\n    \"tanggal_mulai\": \"2026-12-01\",\n    \"tanggal_selesai\": \"2026-12-15\",\n    \"status\": \"draft\",\n    \"mode_kelompok\": \"digabung\",\n    \"paket_wisata\": [1, 2],\n    \"desain_kaos\": [1, 2]\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/admin/polling", "host": ["{{baseUrl}}"], "path": ["admin", "polling"] }
+          }
+        },
+        {
+          "name": "3. Detail Polling Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling/1", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1"] }
+          }
+        },
+        {
+          "name": "4. Update Polling",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Content-Type", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"nama_periode\": \"Pemilihan Wisata 2026 Updated\",\n    \"tanggal_selesai\": \"2026-12-20\"\n}",
+              "options": { "raw": { "language": "json" } }
+            },
+            "url": { "raw": "{{baseUrl}}/admin/polling/1", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1"] }
+          }
+        },
+        {
+          "name": "5. Hapus Polling",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling/1", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1"] }
+          }
+        },
+        {
+          "name": "6. Hasil Polling Admin",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling/1/hasil", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1", "hasil"] }
+          }
+        },
+        {
+          "name": "7. Publikasikan Polling (Draft → Aktif)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling/1/publish", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1", "publish"] }
+          }
+        },
+        {
+          "name": "8. Hentikan Polling (Aktif → Selesai)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/polling/1/archive", "host": ["{{baseUrl}}"], "path": ["admin", "polling", "1", "archive"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "10. Admin Desain Kaos",
+      "item": [
+        {
+          "name": "1. Tambah Desain Kaos",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama_desain", "value": "Kaos Polo Navy DTEDI 2026", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" },
+                { "key": "galeri[]", "type": "file", "src": "" },
+                { "key": "galeri[]", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/admin/desain-kaos", "host": ["{{baseUrl}}"], "path": ["admin", "desain-kaos"] }
+          }
+        },
+        {
+          "name": "2. Update Desain Kaos",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama_desain", "value": "Kaos Polo Navy Updated", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/admin/desain-kaos/1/update", "host": ["{{baseUrl}}"], "path": ["admin", "desain-kaos", "1", "update"] }
+          }
+        },
+        {
+          "name": "3. Hapus Desain Kaos",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/desain-kaos/1", "host": ["{{baseUrl}}"], "path": ["admin", "desain-kaos", "1"] }
+          }
+        },
+        {
+          "name": "4. Hapus Galeri Desain Kaos",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/galeri-desain-kaos/1", "host": ["{{baseUrl}}"], "path": ["admin", "galeri-desain-kaos", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "11. Admin Paket Wisata",
+      "item": [
+        {
+          "name": "1. Tambah Paket Wisata",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama_destinasi", "value": "Pantai Parangtritis", "type": "text" },
+                { "key": "lokasi", "value": "Bantul, Yogyakarta", "type": "text" },
+                { "key": "jarak", "value": "27 km dari pusat kota", "type": "text" },
+                { "key": "durasi_perjalanan", "value": "45 menit", "type": "text" },
+                { "key": "benefit", "value": "Makan siang, snack, asuransi perjalanan", "type": "text" },
+                { "key": "harga", "value": "250000", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" },
+                { "key": "galeri[]", "type": "file", "src": "" },
+                { "key": "galeri[]", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/admin/paket-wisata", "host": ["{{baseUrl}}"], "path": ["admin", "paket-wisata"] }
+          }
+        },
+        {
+          "name": "2. Update Paket Wisata",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "nama_destinasi", "value": "Pantai Parangtritis Updated", "type": "text" },
+                { "key": "harga", "value": "275000", "type": "text" },
+                { "key": "foto", "type": "file", "src": "" }
+              ]
+            },
+            "url": { "raw": "{{baseUrl}}/admin/paket-wisata/1/update", "host": ["{{baseUrl}}"], "path": ["admin", "paket-wisata", "1", "update"] }
+          }
+        },
+        {
+          "name": "3. Hapus Paket Wisata",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/paket-wisata/1", "host": ["{{baseUrl}}"], "path": ["admin", "paket-wisata", "1"] }
+          }
+        },
+        {
+          "name": "4. Hapus Galeri Paket Wisata",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_admin}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/admin/galeri-paket-wisata/1", "host": ["{{baseUrl}}"], "path": ["admin", "galeri-paket-wisata", "1"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "12. Notifikasi",
+      "item": [
+        {
+          "name": "1. Semua Notifikasi",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/notifikasi", "host": ["{{baseUrl}}"], "path": ["notifikasi"] }
+          }
+        },
+        {
+          "name": "2. Notifikasi Navbar (5 Terbaru)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifikasi?limit=5",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifikasi"],
+              "query": [{ "key": "limit", "value": "5" }]
+            }
+          }
+        },
+        {
+          "name": "3. Notifikasi Belum Dibaca",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/notifikasi?filter=unread",
+              "host": ["{{baseUrl}}"],
+              "path": ["notifikasi"],
+              "query": [{ "key": "filter", "value": "unread" }]
+            }
+          }
+        },
+        {
+          "name": "4. Tandai Satu Notifikasi Dibaca",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/notifikasi/1/read", "host": ["{{baseUrl}}"], "path": ["notifikasi", "1", "read"] }
+          }
+        },
+        {
+          "name": "5. Tandai Semua Notifikasi Dibaca",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Accept", "value": "application/json", "type": "text" },
+              { "key": "Authorization", "value": "Bearer {{token_user}}", "type": "text" }
+            ],
+            "url": { "raw": "{{baseUrl}}/notifikasi/read-all", "host": ["{{baseUrl}}"], "path": ["notifikasi", "read-all"] }
+          }
+        }
+      ]
+    }
+  ]
+}
