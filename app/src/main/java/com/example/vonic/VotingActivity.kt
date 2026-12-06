@@ -3,7 +3,6 @@ package com.example.vonic
 import android.content.Intent
 import android.os.Bundle
 import android.view.View
-import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
@@ -13,6 +12,10 @@ import androidx.transition.AutoTransition
 import androidx.transition.TransitionManager
 import com.example.vonic.databinding.ActivityVotingBinding
 import kotlinx.coroutines.launch
+import org.json.JSONObject
+import retrofit2.HttpException
+import java.text.NumberFormat
+import java.util.Locale
 
 class VotingActivity : AppCompatActivity() {
 
@@ -20,14 +23,17 @@ class VotingActivity : AppCompatActivity() {
     private var currentStep = 1
 
     private var activePoll: Poll? = null
+    private var participantOptions: List<PesertaOption> = emptyList()
     private var destinationsList: List<Destinasi> = emptyList()
+    private var displayedDestinations: List<Destinasi> = emptyList()
     private var tshirtsList: List<DesainKaos> = emptyList()
+    private var alreadyVoted = false
 
     // State Pilihan User - KONDISI NETRAL (Default null, persis seperti Web Vonic)
-    private var selectedParticipantOption: Int? = null // 1: Dipisah, 2: Digabung
-    private var selectedPackageOption: Int? = null     // 1: Menganti, 2: Kartini
-    private var selectedShirtOption: String? = null   // "Kaos A", "Kaos B"
-    private var selectedSizeOption: String? = null    // S, M, L, XL, XXL, 3XL
+    private var selectedParticipantOption: Int? = null // 1: Opsi 1, 2: Opsi 2
+    private var selectedDestination: Destinasi? = null
+    private var selectedShirt: DesainKaos? = null
+    private var selectedSizeOption: String? = null // S, M, L, XL, XXL, 3XL
 
     // Filter State (Jarak, Lama Perjalanan, Kategori) Sesuai Web
     private var filterJarakState = 0    // 0: default, 1: terdekat, 2: terjauh
@@ -56,21 +62,192 @@ class VotingActivity : AppCompatActivity() {
         loadPollData()
     }
 
+    override fun onPause() {
+        super.onPause()
+        val poll = activePoll ?: return
+        if (!alreadyVoted && currentStep in 1..4) {
+            saveDraft(poll.id)
+        }
+    }
+
+    private fun draftKey(pollId: Int, field: String): String = "draft_${pollId}_$field"
+
+    private fun saveDraft(pollId: Int) {
+        val prefs = getSharedPreferences("vonic_voting_draft", MODE_PRIVATE)
+        prefs.edit().apply {
+            selectedParticipantOption?.let { putInt(draftKey(pollId, "participant"), it) }
+                ?: remove(draftKey(pollId, "participant"))
+            selectedDestination?.id?.let { putInt(draftKey(pollId, "dest_id"), it) }
+                ?: remove(draftKey(pollId, "dest_id"))
+            selectedShirt?.id?.let { putInt(draftKey(pollId, "shirt_id"), it) }
+                ?: remove(draftKey(pollId, "shirt_id"))
+            selectedSizeOption?.let { putString(draftKey(pollId, "size"), it) }
+                ?: remove(draftKey(pollId, "size"))
+            putInt(draftKey(pollId, "step"), currentStep)
+        }.apply()
+    }
+
+    private fun restoreDraft(pollId: Int) {
+        val prefs = getSharedPreferences("vonic_voting_draft", MODE_PRIVATE)
+        if (!prefs.contains(draftKey(pollId, "step"))) return
+
+        if (prefs.contains(draftKey(pollId, "participant"))) {
+            selectedParticipantOption = prefs.getInt(draftKey(pollId, "participant"), 0).takeIf { it > 0 }
+        }
+        if (prefs.contains(draftKey(pollId, "dest_id"))) {
+            val destId = prefs.getInt(draftKey(pollId, "dest_id"), -1)
+            selectedDestination = destinationsList.firstOrNull { it.id == destId }
+        }
+        if (prefs.contains(draftKey(pollId, "shirt_id"))) {
+            val shirtId = prefs.getInt(draftKey(pollId, "shirt_id"), -1)
+            selectedShirt = tshirtsList.firstOrNull { it.id == shirtId }
+        }
+        selectedSizeOption = prefs.getString(draftKey(pollId, "size"), null)
+
+        val savedStep = prefs.getInt(draftKey(pollId, "step"), 1).coerceIn(1, 4)
+        updateStep1UI()
+        updateStep2UI()
+        updateStep3ShirtUI()
+        updateStep3SizeUI()
+        renderStep(savedStep)
+    }
+
+    private fun clearDraft(pollId: Int) {
+        val prefs = getSharedPreferences("vonic_voting_draft", MODE_PRIVATE)
+        prefs.edit()
+            .remove(draftKey(pollId, "participant"))
+            .remove(draftKey(pollId, "dest_id"))
+            .remove(draftKey(pollId, "shirt_id"))
+            .remove(draftKey(pollId, "size"))
+            .remove(draftKey(pollId, "step"))
+            .apply()
+    }
+
     private fun loadPollData() {
         lifecycleScope.launch {
             VonicRepository.polls().onSuccess { polls ->
-                val active = polls.firstOrNull { it.status.equals("active", true) } ?: polls.firstOrNull()
+                val active = polls.firstOrNull {
+                    it.status.equals("aktif", true) || it.status.equals("active", true)
+                } ?: polls.firstOrNull()
+
                 if (active != null) {
-                    VonicRepository.pollDetail(active.id).onSuccess { poll ->
-                        activePoll = poll
-                        destinationsList = poll.destinations ?: emptyList()
-                        tshirtsList = poll.tshirtDesigns ?: emptyList()
+                    VonicRepository.pollPilihan(active.id).onSuccess { pilihan ->
+                        applyPollData(pilihan.periode, pilihan.sudahMemilih)
+                    }.onFailure {
+                        applyPollData(active, false)
                     }
                 }
             }.onFailure {
-                // Ignore / fallback to offline mock data
+                VonicDialog.showFlash(
+                    this@VotingActivity,
+                    "Gagal memuat data polling dari server.",
+                    VonicDialog.FlashType.WARNING
+                )
             }
         }
+    }
+
+    private fun applyPollData(poll: Poll, sudahMemilih: Boolean) {
+        activePoll = poll
+        alreadyVoted = sudahMemilih
+        participantOptions = poll.config?.peserta?.options.orEmpty()
+        destinationsList = poll.destinations.orEmpty()
+        tshirtsList = poll.tshirtDesigns.orEmpty()
+
+        // Step 1: Opsi peserta dari config backend
+        participantOptions.getOrNull(0)?.let { binding.tvOptionSeparate.text = it.label }
+        participantOptions.getOrNull(1)?.let { binding.tvOptionCombined.text = it.label }
+        if (participantOptions.size < 2) {
+            binding.cardOptionCombined.visibility = View.GONE
+        } else {
+            binding.cardOptionCombined.visibility = View.VISIBLE
+        }
+
+        // Step 2: Paket wisata + filter
+        applyFilters()
+
+        // Step 3: Desain kaos
+        bindShirtCards()
+
+        if (!sudahMemilih) {
+            restoreDraft(poll.id)
+        }
+
+        if (sudahMemilih) {
+            VonicDialog.showFlash(
+                this,
+                "Anda sudah memberikan suara pada periode ${poll.title}.",
+                VonicDialog.FlashType.INFO
+            )
+        }
+    }
+
+    private fun bindDestinationCards() {
+        val first = displayedDestinations.getOrNull(0)
+        val second = displayedDestinations.getOrNull(1)
+
+        if (first != null) {
+            binding.cardPackageMenganti.visibility = View.VISIBLE
+            binding.tvPackage1Title.text = first.name
+            binding.tvPackage1Rating.text = first.rating?.toString() ?: "-"
+            binding.tvPackage1Visited.text = "Dikunjungi: ${first.totalKunjungan ?: 0}"
+            binding.tvPackage1Location.text = first.lokasi ?: first.provinsi ?: "-"
+            binding.tvPackage1Distance.text = first.jarak ?: "-"
+            binding.tvPackage1Duration.text = first.durasiPerjalanan ?: "-"
+            binding.tvPackage1Benefit.text = first.benefit?.replace(", ", "\n") ?: "-"
+            binding.tvPackage1Cashback.text = formatRupiah(first.harga)
+        } else {
+            binding.cardPackageMenganti.visibility = View.GONE
+        }
+
+        if (second != null) {
+            binding.cardPackageKartini.visibility = View.VISIBLE
+            binding.tvPackage2Title.text = second.name
+            binding.tvPackage2Rating.text = second.rating?.toString() ?: "-"
+            binding.tvPackage2Visited.text = "Dikunjungi: ${second.totalKunjungan ?: 0}"
+            binding.tvPackage2Location.text = second.lokasi ?: second.provinsi ?: "-"
+            binding.tvPackage2Distance.text = second.jarak ?: "-"
+            binding.tvPackage2Duration.text = second.durasiPerjalanan ?: "-"
+            binding.tvPackage2Benefit.text = second.benefit?.replace(", ", "\n") ?: "-"
+            binding.tvPackage2Cashback.text = formatRupiah(second.harga)
+        } else {
+            binding.cardPackageKartini.visibility = View.GONE
+        }
+
+        updateStep2UI()
+    }
+
+    private fun bindShirtCards() {
+        val first = tshirtsList.getOrNull(0)
+        val second = tshirtsList.getOrNull(1)
+
+        if (first != null) {
+            binding.cardShirtA.visibility = View.VISIBLE
+            binding.tvShirtATitle.text = first.name
+            binding.tvShirtASubtitle.text = first.name
+        }
+
+        if (second != null) {
+            binding.cardShirtB.visibility = View.VISIBLE
+            binding.tvShirtBTitle.text = second.name
+            binding.tvShirtBSubtitle.text = second.name
+        } else if (tshirtsList.isNotEmpty()) {
+            binding.cardShirtB.visibility = View.GONE
+        }
+
+        updateStep3ShirtUI()
+    }
+
+    private fun formatRupiah(amount: Long?): String {
+        if (amount == null) return "-"
+        val formatter = NumberFormat.getInstance(Locale("in", "ID"))
+        return "Rp ${formatter.format(amount)}"
+    }
+
+    private fun extractLeadingNumber(text: String?): Double {
+        if (text.isNullOrBlank()) return Double.MAX_VALUE
+        val match = Regex("""\d+(\.\d+)?""").find(text.replace(",", "."))
+        return match?.value?.toDoubleOrNull() ?: Double.MAX_VALUE
     }
 
     private fun setupWindowInsets() {
@@ -155,12 +332,12 @@ class VotingActivity : AppCompatActivity() {
      */
     private fun setupStep2Selection() {
         binding.cardPackageMenganti.setOnClickListener {
-            selectedPackageOption = 1
+            selectedDestination = displayedDestinations.getOrNull(0)
             updateStep2UI()
         }
 
         binding.cardPackageKartini.setOnClickListener {
-            selectedPackageOption = 2
+            selectedDestination = displayedDestinations.getOrNull(1)
             updateStep2UI()
         }
 
@@ -196,48 +373,51 @@ class VotingActivity : AppCompatActivity() {
     }
 
     private fun applyFilters() {
-        // Efek visual sorting/filtering sederhana
-        if (filterJarakState == 2) {
-            // Jarak terjauh: Menganti (145km) di atas, Kartini (120km) di bawah
-            binding.cardPackageMenganti.visibility = View.VISIBLE
-            binding.cardPackageKartini.visibility = View.VISIBLE
-        } else {
-            binding.cardPackageMenganti.visibility = View.VISIBLE
-            binding.cardPackageKartini.visibility = View.VISIBLE
+        var result = destinationsList
+        if (filterKategoriPantai) {
+            result = result.filter { it.kategori?.contains("Pantai", ignoreCase = true) == true }
         }
+        result = when (filterJarakState) {
+            1 -> result.sortedBy { extractLeadingNumber(it.jarak) }
+            2 -> result.sortedByDescending { extractLeadingNumber(it.jarak) }
+            else -> result
+        }
+        result = when (filterDurasiState) {
+            1 -> result.sortedBy { extractLeadingNumber(it.durasiPerjalanan) }
+            2 -> result.sortedByDescending { extractLeadingNumber(it.durasiPerjalanan) }
+            else -> result
+        }
+
+        displayedDestinations = result
+        if (selectedDestination != null && displayedDestinations.none { it.id == selectedDestination?.id }) {
+            selectedDestination = null
+        }
+        bindDestinationCards()
     }
 
     private fun updateStep2UI() {
-        when (selectedPackageOption) {
-            1 -> {
-                binding.cardPackageMenganti.setBackgroundResource(R.drawable.bg_card_selected)
-                binding.radioMenganti.visibility = View.VISIBLE
-                binding.radioMenganti.setBackgroundResource(R.drawable.bg_radio_selected)
+        val firstId = displayedDestinations.getOrNull(0)?.id
+        val secondId = displayedDestinations.getOrNull(1)?.id
+        val selectedId = selectedDestination?.id
 
-                binding.cardPackageKartini.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioKartini.visibility = View.VISIBLE
-                binding.radioKartini.setBackgroundResource(R.drawable.bg_radio_unselected)
-            }
-            2 -> {
-                binding.cardPackageMenganti.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioMenganti.visibility = View.VISIBLE
-                binding.radioMenganti.setBackgroundResource(R.drawable.bg_radio_unselected)
+        val firstSelected = selectedId != null && selectedId == firstId
+        val secondSelected = selectedId != null && selectedId == secondId
 
-                binding.cardPackageKartini.setBackgroundResource(R.drawable.bg_card_selected)
-                binding.radioKartini.visibility = View.VISIBLE
-                binding.radioKartini.setBackgroundResource(R.drawable.bg_radio_selected)
-            }
-            else -> {
-                // Kondisi Netral Bersih: Belum ada paket dipilih
-                binding.cardPackageMenganti.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioMenganti.visibility = View.VISIBLE
-                binding.radioMenganti.setBackgroundResource(R.drawable.bg_radio_unselected)
+        binding.cardPackageMenganti.setBackgroundResource(
+            if (firstSelected) R.drawable.bg_card_selected else R.drawable.bg_card_unselected
+        )
+        binding.radioMenganti.visibility = View.VISIBLE
+        binding.radioMenganti.setBackgroundResource(
+            if (firstSelected) R.drawable.bg_radio_selected else R.drawable.bg_radio_unselected
+        )
 
-                binding.cardPackageKartini.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioKartini.visibility = View.VISIBLE
-                binding.radioKartini.setBackgroundResource(R.drawable.bg_radio_unselected)
-            }
-        }
+        binding.cardPackageKartini.setBackgroundResource(
+            if (secondSelected) R.drawable.bg_card_selected else R.drawable.bg_card_unselected
+        )
+        binding.radioKartini.visibility = View.VISIBLE
+        binding.radioKartini.setBackgroundResource(
+            if (secondSelected) R.drawable.bg_radio_selected else R.drawable.bg_radio_unselected
+        )
     }
 
     /**
@@ -245,12 +425,12 @@ class VotingActivity : AppCompatActivity() {
      */
     private fun setupStep3Selection() {
         binding.cardShirtA.setOnClickListener {
-            selectedShirtOption = "Kaos A"
+            selectedShirt = tshirtsList.getOrNull(0)
             updateStep3ShirtUI()
         }
 
         binding.cardShirtB.setOnClickListener {
-            selectedShirtOption = "Kaos B"
+            selectedShirt = tshirtsList.getOrNull(1)
             updateStep3ShirtUI()
         }
 
@@ -272,30 +452,26 @@ class VotingActivity : AppCompatActivity() {
     }
 
     private fun updateStep3ShirtUI() {
-        when (selectedShirtOption) {
-            "Kaos A" -> {
-                binding.cardShirtA.setBackgroundResource(R.drawable.bg_card_selected)
-                binding.radioShirtA.setBackgroundResource(R.drawable.bg_radio_selected)
+        val firstId = tshirtsList.getOrNull(0)?.id
+        val secondId = tshirtsList.getOrNull(1)?.id
+        val selectedId = selectedShirt?.id
 
-                binding.cardShirtB.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioShirtB.setBackgroundResource(R.drawable.bg_radio_unselected)
-            }
-            "Kaos B" -> {
-                binding.cardShirtA.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioShirtA.setBackgroundResource(R.drawable.bg_radio_unselected)
+        val firstSelected = selectedId != null && selectedId == firstId
+        val secondSelected = selectedId != null && selectedId == secondId
 
-                binding.cardShirtB.setBackgroundResource(R.drawable.bg_card_selected)
-                binding.radioShirtB.setBackgroundResource(R.drawable.bg_radio_selected)
-            }
-            else -> {
-                // Kondisi Netral Bersih: Belum ada kaos dipilih
-                binding.cardShirtA.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioShirtA.setBackgroundResource(R.drawable.bg_radio_unselected)
+        binding.cardShirtA.setBackgroundResource(
+            if (firstSelected) R.drawable.bg_card_selected else R.drawable.bg_card_unselected
+        )
+        binding.radioShirtA.setBackgroundResource(
+            if (firstSelected) R.drawable.bg_radio_selected else R.drawable.bg_radio_unselected
+        )
 
-                binding.cardShirtB.setBackgroundResource(R.drawable.bg_card_unselected)
-                binding.radioShirtB.setBackgroundResource(R.drawable.bg_radio_unselected)
-            }
-        }
+        binding.cardShirtB.setBackgroundResource(
+            if (secondSelected) R.drawable.bg_card_selected else R.drawable.bg_card_unselected
+        )
+        binding.radioShirtB.setBackgroundResource(
+            if (secondSelected) R.drawable.bg_radio_selected else R.drawable.bg_radio_unselected
+        )
     }
 
     private fun updateStep3SizeUI() {
@@ -319,6 +495,16 @@ class VotingActivity : AppCompatActivity() {
         }
     }
 
+    private fun selectedParticipantLabel(): String {
+        val idx = (selectedParticipantOption ?: 1) - 1
+        return participantOptions.getOrNull(idx)?.label
+            ?: if (selectedParticipantOption == 1) {
+                "Dosen dan Tenaga Didik dipisah"
+            } else {
+                "Dosen dan Tenaga Didik digabung"
+            }
+    }
+
     private fun setupNavigationButtons() {
         binding.btnPreviousStep.setOnClickListener {
             if (currentStep > 1) {
@@ -337,14 +523,14 @@ class VotingActivity : AppCompatActivity() {
                     renderStep(2)
                 }
                 2 -> {
-                    if (selectedPackageOption == null) {
+                    if (selectedDestination == null) {
                         VonicDialog.showFlash(this, "Silakan pilih salah satu paket destinasi wisata.", VonicDialog.FlashType.WARNING)
                         return@setOnClickListener
                     }
                     renderStep(3)
                 }
                 3 -> {
-                    if (selectedShirtOption == null) {
+                    if (selectedShirt == null) {
                         VonicDialog.showFlash(this, "Silakan pilih desain kaos yang diinginkan.", VonicDialog.FlashType.WARNING)
                         return@setOnClickListener
                     }
@@ -355,6 +541,19 @@ class VotingActivity : AppCompatActivity() {
                     renderStep(4)
                 }
                 4 -> {
+                    if (alreadyVoted) {
+                        VonicDialog.showFlash(this, "Anda sudah melakukan voting pada periode ini.", VonicDialog.FlashType.WARNING)
+                        return@setOnClickListener
+                    }
+
+                    val poll = activePoll
+                    val dest = selectedDestination
+                    val shirt = selectedShirt
+                    if (poll == null || dest == null || shirt == null) {
+                        VonicDialog.showFlash(this, "Data polling belum lengkap. Coba muat ulang.", VonicDialog.FlashType.WARNING)
+                        return@setOnClickListener
+                    }
+
                     // Konfirmasi Final Submit Suara
                     VonicDialog.showConfirm(
                         activity = this,
@@ -363,18 +562,21 @@ class VotingActivity : AppCompatActivity() {
                         positiveText = "Ya, Kirim Suara",
                         negativeText = "Periksa Kembali"
                     ) {
-                        val pollId = activePoll?.id ?: 1
-                        val destId = destinationsList.getOrNull((selectedPackageOption ?: 1) - 1)?.id ?: selectedPackageOption ?: 1
-                        val tshirtId = tshirtsList.getOrNull(if (selectedShirtOption == "Kaos B") 1 else 0)?.id ?: 1
-
                         lifecycleScope.launch {
                             val request = VoteRequest(
-                                destinationId = destId,
-                                tshirtDesignId = tshirtId,
-                                size = selectedSizeOption ?: "L"
+                                idPaket = dest.id,
+                                idKaos = shirt.id,
+                                pilihanKelompok = selectedParticipantLabel(),
+                                ukuran = listOf(
+                                    VoteSizeItem(
+                                        kodeUkuran = selectedSizeOption ?: "L",
+                                        jumlah = 1
+                                    )
+                                )
                             )
-                            VonicRepository.vote(pollId, request)
+                            VonicRepository.vote(poll.id, request)
                                 .onSuccess {
+                                    clearDraft(poll.id)
                                     renderStep(5)
                                     VonicDialog.showFlash(
                                         activity = this@VotingActivity,
@@ -382,13 +584,12 @@ class VotingActivity : AppCompatActivity() {
                                         type = VonicDialog.FlashType.SUCCESS
                                     )
                                 }
-                                .onFailure { _ ->
-                                    // Fallback sukses untuk demo offline
-                                    renderStep(5)
+                                .onFailure { e ->
+                                    val msg = extractErrorMessage(e)
                                     VonicDialog.showFlash(
                                         activity = this@VotingActivity,
-                                        message = "Hak suara Anda berhasil disimpan (Mode Offline)!",
-                                        type = VonicDialog.FlashType.SUCCESS
+                                        message = msg,
+                                        type = VonicDialog.FlashType.ERROR
                                     )
                                 }
                         }
@@ -408,35 +609,39 @@ class VotingActivity : AppCompatActivity() {
         }
     }
 
+    private fun extractErrorMessage(e: Throwable): String {
+        if (e is HttpException) {
+            val raw = e.response()?.errorBody()?.string()
+            val parsed = try {
+                JSONObject(raw ?: "").optString("message", "")
+            } catch (_: Exception) {
+                ""
+            }
+            if (parsed.isNotBlank()) return parsed
+            if (e.code() == 401) return "Sesi login tidak valid. Silakan login ulang."
+            return "Gagal mengirim suara (HTTP ${e.code()})."
+        }
+        return "Gagal terhubung ke server: ${e.localizedMessage ?: "Periksa koneksi Anda"}"
+    }
+
     private fun populateStep4Summary() {
         // Ringkasan Kategori 1: Peserta
-        binding.tvSummaryParticipant.text = if (selectedParticipantOption == 1) {
-            "Dosen dan Tenaga Didik DTEDI dipisah."
-        } else {
-            "Dosen dan Tenaga Didik DTEDI digabung."
-        }
+        binding.tvSummaryParticipant.text = selectedParticipantLabel()
 
         // Ringkasan Kategori 2: Paket Wisata
-        if (selectedPackageOption == 1) {
-            binding.tvSummaryPackageTitle.text = "Pantai Menganti"
-            binding.tvSummaryLocation.text = "Pantai Menganti, Kebumen, Jawa Tengah."
-            binding.tvSummaryDistance.text = "145 Km"
-            binding.tvSummaryDuration.text = "2 Hari"
-            binding.tvSummaryCashback.text = "Rp 550.000"
-            binding.tvSummaryRating.text = "4.7"
-            binding.tvSummaryVisited.text = "Dikunjungi: 1"
-        } else {
-            binding.tvSummaryPackageTitle.text = "Pantai Kartini"
-            binding.tvSummaryLocation.text = "Pantai Kartini, Jepara, Jawa Tengah."
-            binding.tvSummaryDistance.text = "120 Km"
-            binding.tvSummaryDuration.text = "2 Hari"
-            binding.tvSummaryCashback.text = "Rp 500.000"
-            binding.tvSummaryRating.text = "4.8"
-            binding.tvSummaryVisited.text = "Dikunjungi: 2"
+        val dest = selectedDestination
+        if (dest != null) {
+            binding.tvSummaryPackageTitle.text = dest.name
+            binding.tvSummaryLocation.text = dest.lokasi ?: dest.provinsi ?: "-"
+            binding.tvSummaryDistance.text = dest.jarak ?: "-"
+            binding.tvSummaryDuration.text = dest.durasiPerjalanan ?: "-"
+            binding.tvSummaryCashback.text = formatRupiah(dest.harga)
+            binding.tvSummaryRating.text = dest.rating?.toString() ?: "-"
+            binding.tvSummaryVisited.text = "Dikunjungi: ${dest.totalKunjungan ?: 0}"
         }
 
         // Ringkasan Kategori 3: Kaos & Ukuran
-        binding.tvSummaryShirtName.text = selectedShirtOption ?: "-"
+        binding.tvSummaryShirtName.text = selectedShirt?.name ?: "-"
         binding.tvSummaryShirtSize.text = selectedSizeOption ?: "-"
         binding.tvSummaryShirtSizeFull.text = when (selectedSizeOption) {
             "S" -> "Small"

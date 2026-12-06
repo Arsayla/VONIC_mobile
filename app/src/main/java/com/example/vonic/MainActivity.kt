@@ -1,4 +1,4 @@
-package com.example.vonic
+﻿package com.example.vonic
 
 import android.content.Intent
 import android.os.Bundle
@@ -24,10 +24,30 @@ import kotlinx.coroutines.launch
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
+    private enum class MainPollState {
+        NO_POLL,
+        ACTIVE,
+        VOTED,
+        COUNTING,
+        RESULT
+    }
+
+    private var activePollId: Int? = null
+    private var currentMainPoll: Poll? = null
+    private var currentPollState: MainPollState = MainPollState.NO_POLL
     private var hasVoted = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (TokenStore.load(this) == null) {
+            startActivity(Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
+            finish()
+            return
+        }
+
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -37,25 +57,268 @@ class MainActivity : AppCompatActivity() {
         setupFaqAccordion()
         setupHistorySection()
         setupBottomNavigation()
+        loadDashboardData()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (TokenStore.load(this) != null) {
+            loadDashboardData()
+        }
+    }
+
+    private fun loadDashboardData() {
+        loadUserProfile()
         loadActivePoll()
+        loadRecentHistory()
+    }
+
+    private fun loadUserProfile() {
+        lifecycleScope.launch {
+            VonicRepository.me().onSuccess { user ->
+                val displayName = user.name?.takeIf { it.isNotBlank() } ?: user.email
+                binding.tvUserName.text = formatDisplayName(displayName)
+                getSharedPreferences("vonic_prefs", MODE_PRIVATE).edit()
+                    .putString("user_name", displayName)
+                    .putString("user_email", user.email)
+                    .apply()
+            }
+        }
     }
 
     private fun loadActivePoll() {
         lifecycleScope.launch {
-            VonicRepository.polls().onSuccess { polls ->
-                val active = polls.firstOrNull { it.status.equals("active", true) } ?: polls.firstOrNull()
-                if (active != null) {
-                    binding.tvPollTitle.text = active.title
-                    binding.tvPollSubtitle.text = HtmlCompat.fromHtml(
-                        "Terima kasih telah berpartisipasi dalam <b>${active.title}</b>",
-                        HtmlCompat.FROM_HTML_MODE_LEGACY
-                    )
-                    if (active.totalVoters != null) {
-                        binding.tvParticipants.text = active.totalVoters.toString()
+            VonicRepository.polls()
+                .onSuccess { polls ->
+                    val active = polls.firstOrNull {
+                        it.status.equals("aktif", true) || it.status.equals("active", true)
+                    }
+                    val counting = polls.firstOrNull {
+                        val st = it.status?.lowercase().orEmpty()
+                        st in listOf("perhitungan", "menunggu", "proses", "ditutup") ||
+                            (st == "selesai" && it.isPublic != true)
+                    }
+                    val finishedWithResult = polls.firstOrNull {
+                        it.status.equals("selesai", true) && it.isPublic == true
+                    }
+
+                    val targetPoll = active ?: counting ?: finishedWithResult
+                    if (targetPoll == null) {
+                        renderMainPollState(MainPollState.NO_POLL, null)
+                        return@onSuccess
+                    }
+
+                    if (active != null) {
+                        renderMainPollState(MainPollState.ACTIVE, active)
+                        VonicRepository.pollPilihan(active.id).onSuccess { pilihanData ->
+                            hasVoted = pilihanData.sudahMemilih
+                            renderMainPollState(
+                                if (hasVoted) MainPollState.VOTED else MainPollState.ACTIVE,
+                                active
+                            )
+                        }
+                    } else if (counting != null) {
+                        renderMainPollState(MainPollState.COUNTING, counting)
+                    } else {
+                        renderMainPollState(MainPollState.RESULT, finishedWithResult)
                     }
                 }
+                .onFailure {
+                    renderMainPollState(MainPollState.NO_POLL, null, isError = true)
+                }
+        }
+    }
+
+    private fun renderMainPollState(state: MainPollState, poll: Poll?, isError: Boolean = false) {
+        currentPollState = state
+        currentMainPoll = poll
+        activePollId = poll?.id
+
+        val participantCount = poll?.totalVoters ?: poll?.partisipasi?.size ?: 0
+        val periodText = formatDateRange(poll?.startDate, poll?.endDate)
+
+        when (state) {
+            MainPollState.NO_POLL -> {
+                hasVoted = false
+                binding.tvPollTitle.text = if (isError) "Gagal Memuat Polling" else "Belum Ada Polling"
+                binding.tvCountdown.text = if (isError) "Offline" else "Tidak Ada"
+                binding.tvCountdown.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF6D6D6D.toInt())
+                binding.llPollBanner.setBackgroundResource(R.drawable.bg_poll_banner_empty)
+                binding.tvPollSubtitle.setTextColor(0xFF4A4A4A.toInt())
+                binding.tvPollSubtitle.text = if (isError) {
+                    "Tidak dapat terhubung ke server Laravel. Periksa koneksi Anda."
+                } else {
+                    "Saat ini belum ada periode polling yang aktif. Nantikan informasi pemilihan berikutnya."
+                }
+                binding.tvPollPeriod.text = "-"
+                binding.tvParticipants.text = "0"
+                binding.tvParticipationStatus.text = "Tidak ada polling"
+                binding.ivParticipationCheck.visibility = View.GONE
+                binding.btnVoteNow.isEnabled = false
+                binding.btnVoteNow.alpha = 0.55f
+                binding.tvVoteButtonText.text = "Belum Ada Polling"
+                binding.ivVoteButtonArrow.visibility = View.GONE
+            }
+
+            MainPollState.ACTIVE -> {
+                hasVoted = false
+                binding.tvPollTitle.text = poll?.title ?: "-"
+                binding.tvCountdown.text = "Aktif"
+                binding.tvCountdown.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFFE2323.toInt())
+                binding.llPollBanner.setBackgroundResource(R.drawable.bg_poll_banner_danger)
+                binding.tvPollSubtitle.setTextColor(0xFFFFFFFF.toInt())
+                binding.tvPollSubtitle.text =
+                    "Anda belum mengikuti polling ini. Segera tekan tombol 'Ikuti Voting' untuk memberikan suara Anda."
+                binding.tvPollPeriod.text = periodText
+                binding.tvParticipants.text = participantCount.toString()
+                binding.tvParticipationStatus.text = "Belum mengikuti"
+                binding.ivParticipationCheck.visibility = View.GONE
+                binding.btnVoteNow.isEnabled = true
+                binding.btnVoteNow.alpha = 1.0f
+                binding.tvVoteButtonText.text = "Ikuti Voting"
+                binding.ivVoteButtonArrow.visibility = View.VISIBLE
+            }
+
+            MainPollState.VOTED -> {
+                hasVoted = true
+                binding.tvPollTitle.text = poll?.title ?: "-"
+                binding.tvCountdown.text = "Sudah Memilih"
+                binding.tvCountdown.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF188F00.toInt())
+                binding.llPollBanner.setBackgroundResource(R.drawable.bg_poll_banner_success)
+                binding.tvPollSubtitle.setTextColor(0xFFFFFFFF.toInt())
+                binding.tvPollSubtitle.text =
+                    "Terima kasih telah berpartisipasi dalam ${poll?.title ?: "polling ini"}. Hak suara Anda sudah tercatat."
+                binding.tvPollPeriod.text = periodText
+                binding.tvParticipants.text = participantCount.toString()
+                binding.tvParticipationStatus.text = "Sudah memilih"
+                binding.ivParticipationCheck.visibility = View.VISIBLE
+                binding.btnVoteNow.isEnabled = true
+                binding.btnVoteNow.alpha = 0.85f
+                binding.tvVoteButtonText.text = "Sudah Memberikan Suara"
+                binding.ivVoteButtonArrow.visibility = View.GONE
+            }
+
+            MainPollState.COUNTING -> {
+                binding.tvPollTitle.text = poll?.title ?: "-"
+                binding.tvCountdown.text = "Perhitungan"
+                binding.tvCountdown.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFFD97706.toInt())
+                binding.llPollBanner.setBackgroundResource(R.drawable.bg_poll_banner_counting)
+                binding.tvPollSubtitle.setTextColor(0xFF92400E.toInt())
+                binding.tvPollSubtitle.text =
+                    "Periode voting telah berakhir. Saat ini suara sedang dalam proses perhitungan dan verifikasi."
+                binding.tvPollPeriod.text = periodText
+                binding.tvParticipants.text = participantCount.toString()
+                binding.tvParticipationStatus.text = "Proses perhitungan"
+                binding.ivParticipationCheck.visibility = View.GONE
+                binding.btnVoteNow.isEnabled = false
+                binding.btnVoteNow.alpha = 0.65f
+                binding.tvVoteButtonText.text = "Menunggu Hasil Perhitungan"
+                binding.ivVoteButtonArrow.visibility = View.GONE
+            }
+
+            MainPollState.RESULT -> {
+                binding.tvPollTitle.text = poll?.title ?: "-"
+                binding.tvCountdown.text = "Hasil Tersedia"
+                binding.tvCountdown.backgroundTintList = android.content.res.ColorStateList.valueOf(0xFF196BEF.toInt())
+                binding.llPollBanner.setBackgroundResource(R.drawable.bg_poll_banner_result)
+                binding.tvPollSubtitle.setTextColor(0xFF053788.toInt())
+                binding.tvPollSubtitle.text =
+                    "Hasil voting telah tersedia! Tekan 'Lihat Hasil' untuk melihat destinasi wisata dan desain kaos terpilih."
+                binding.tvPollPeriod.text = periodText
+                binding.tvParticipants.text = participantCount.toString()
+                binding.tvParticipationStatus.text = "Selesai"
+                binding.ivParticipationCheck.visibility = View.VISIBLE
+                binding.btnVoteNow.isEnabled = true
+                binding.btnVoteNow.alpha = 1.0f
+                binding.tvVoteButtonText.text = "Lihat Hasil"
+                binding.ivVoteButtonArrow.visibility = View.VISIBLE
             }
         }
+    }
+
+    private fun loadRecentHistory() {
+        lifecycleScope.launch {
+            VonicRepository.history()
+                .onSuccess { list ->
+                    if (list.isEmpty()) {
+                        binding.historyCard1.visibility = View.GONE
+                        binding.historyCard2.visibility = View.GONE
+                        binding.tvHistoryEmpty.visibility = View.VISIBLE
+                    } else {
+                        binding.tvHistoryEmpty.visibility = View.GONE
+                        bindHistoryCard(
+                            item = list[0],
+                            card = binding.historyCard1,
+                            tvTitle = binding.tvHistoryTitle1,
+                            tvPeriod = binding.tvHistoryPeriod1,
+                            tvStatus = binding.tvHistoryParticipants1,
+                            btnView = binding.btnViewHistoryResult1
+                        )
+                        if (list.size > 1) {
+                            bindHistoryCard(
+                                item = list[1],
+                                card = binding.historyCard2,
+                                tvTitle = binding.tvHistoryTitle2,
+                                tvPeriod = binding.tvHistoryPeriod2,
+                                tvStatus = binding.tvHistoryParticipants2,
+                                btnView = binding.btnViewHistoryResult2
+                            )
+                        } else {
+                            binding.historyCard2.visibility = View.GONE
+                        }
+                    }
+                }
+                .onFailure {
+                    binding.historyCard1.visibility = View.GONE
+                    binding.historyCard2.visibility = View.GONE
+                    binding.tvHistoryEmpty.visibility = View.VISIBLE
+                    binding.tvHistoryEmpty.text = "Gagal memuat riwayat pemilihan."
+                }
+        }
+    }
+
+    private fun bindHistoryCard(
+        item: VoteHistory,
+        card: View,
+        tvTitle: android.widget.TextView,
+        tvPeriod: android.widget.TextView,
+        tvStatus: android.widget.TextView,
+        btnView: View
+    ) {
+        card.visibility = View.VISIBLE
+        val title = item.periodePolling?.title ?: "Periode #${item.pollId}"
+        val destName = item.paketWisata?.name ?: "-"
+        val shirtName = item.desainKaos?.name ?: "-"
+        val sizesText = item.detailUkuran
+            ?.joinToString(", ") { "${it.ukuranKaos?.kodeUkuran ?: "-"} (${it.jumlah})" }
+            ?.takeIf { it.isNotBlank() } ?: "-"
+        val periodRange = formatDateRange(
+            item.periodePolling?.startDate,
+            item.periodePolling?.endDate
+        )
+
+        tvTitle.text = title
+        tvPeriod.text = periodRange
+        tvStatus.text = item.periodePolling?.status?.replaceFirstChar { it.uppercase() } ?: "Selesai"
+
+        btnView.setOnClickListener {
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = title,
+                destination = destName,
+                details = "${item.paketWisata?.lokasi ?: "-"} â€¢ Kelompok: ${item.pilihanKelompok ?: "-"}\nSubmit: ${item.votedAt ?: "-"}",
+                shirtChoice = "$shirtName (Ukuran: $sizesText)",
+                participants = item.periodePolling?.status ?: "Selesai",
+                rating = item.paketWisata?.rating?.toString() ?: "-"
+            )
+        }
+    }
+
+    private fun formatDateRange(start: String?, end: String?): String {
+        if (start.isNullOrBlank() && end.isNullOrBlank()) return "-"
+        if (start.isNullOrBlank()) return end ?: "-"
+        if (end.isNullOrBlank()) return start
+        return "$start s/d $end"
     }
 
     /**
@@ -80,13 +343,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupHeader() {
-        val prefs = getSharedPreferences("vonic_prefs", android.content.Context.MODE_PRIVATE)
-        val token = prefs.getString("auth_token", null)
-        if (!token.isNullOrEmpty()) {
-            ApiClient.token = token
-        }
-        val userName = prefs.getString("user_name", "Melisa Danuar, S.Kom") ?: "Melisa Danuar, S.Kom"
-        // Format nama ringkas: kata pertama + inisial huruf pertama kata terakhir (misal "Melisa D.")
+        TokenStore.load(this)
+        val prefs = getSharedPreferences("vonic_prefs", MODE_PRIVATE)
+        val userName = prefs.getString("user_name", "Pengguna") ?: "Pengguna"
         binding.tvUserName.text = formatDisplayName(userName)
 
         // Kunci lebar dropdown secara dinamis agar 100% sama persis dengan lebar chip nama
@@ -100,11 +359,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnNotification.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Notifikasi")
-                .setMessage("Belum ada notifikasi baru untuk pemilihan ini.")
-                .setPositiveButton("Tutup", null)
-                .show()
+            showNotificationsDialog()
         }
 
         // Klik pada chip nama/identitas untuk membuka/menutup dropdown Profile & Logout
@@ -130,12 +385,16 @@ class MainActivity : AppCompatActivity() {
                 negativeText = "Batal",
                 isDanger = true
             ) {
-                TokenStore.clear(this)
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                lifecycleScope.launch {
+                    VonicRepository.logout()
+                    TokenStore.clear(this@MainActivity)
+                    getSharedPreferences("vonic_prefs", MODE_PRIVATE).edit().clear().apply()
+                    val intent = Intent(this@MainActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
                 }
-                startActivity(intent)
-                finish()
             }
         }
 
@@ -196,40 +455,107 @@ class MainActivity : AppCompatActivity() {
         binding.ivUserChevron.animate().rotation(0f).setDuration(150).start()
     }
 
-    private fun setupActivePoll() {
-        // Teks subtitle dengan format tebal pada "Piknik DTEDI Periode 2026"
-        binding.tvPollSubtitle.text = HtmlCompat.fromHtml(
-            "Terima kasih telah berpartisipasi dalam <b>Piknik DTEDI Periode 2026</b>",
-            HtmlCompat.FROM_HTML_MODE_LEGACY
-        )
-
-        binding.btnVoteNow.setOnClickListener {
-            // Membuka Alur Formulir Voting (VotingActivity)
-            val intent = Intent(this, VotingActivity::class.java)
-            startActivity(intent)
+    private fun showNotificationsDialog() {
+        lifecycleScope.launch {
+            VonicRepository.notifications(limit = 5)
+                .onSuccess { res ->
+                    val msg = if (res.data.isEmpty()) {
+                        "Belum ada notifikasi baru."
+                    } else {
+                        res.data.joinToString("\n\n") { item ->
+                            val badge = if (item.read) "" else "[Baru] "
+                            "$badge${item.title}\n${item.message} (${item.time ?: "-"})"
+                        }
+                    }
+                    VonicDialog.showNotifications(
+                        activity = this@MainActivity,
+                        title = "Notifikasi (${res.unreadCount} belum dibaca)",
+                        message = msg,
+                        showMarkRead = res.unreadCount > 0
+                    ) {
+                        lifecycleScope.launch {
+                            VonicRepository.markAllNotificationsRead()
+                            VonicDialog.showFlash(
+                                activity = this@MainActivity,
+                                message = "Semua notifikasi ditandai sudah dibaca.",
+                                type = VonicDialog.FlashType.SUCCESS
+                            )
+                        }
+                    }
+                }
+                .onFailure {
+                    VonicDialog.showNotifications(
+                        activity = this@MainActivity,
+                        title = "Notifikasi",
+                        message = "Gagal memuat notifikasi dari server."
+                    )
+                }
         }
     }
 
-    private fun showVotingDialog() {
-        val options = arrayOf(
-            "Pilihan 1: Kaos A — Pantai Kartini, Jepara",
-            "Pilihan 2: Kaos B — Pegunungan Bromo"
-        )
-
-        AlertDialog.Builder(this)
-            .setTitle(if (hasVoted) "Ubah Pilihan Voting" else "Berikan Suara Anda")
-            .setSingleChoiceItems(options, 0, null)
-            .setPositiveButton(if (hasVoted) "Simpan Perubahan" else "Kirim Suara") { dialog, _ ->
-                hasVoted = true
-                binding.tvVoteButtonText.text = "Ubah Pilihan Voting"
-                binding.tvParticipants.text = "121"
-                binding.tvParticipationStatus.text = "Selesai"
-                binding.ivParticipationCheck.visibility = View.VISIBLE
-                Toast.makeText(this, "Suara kamu berhasil dicatat di Vonic!", Toast.LENGTH_SHORT).show()
-                dialog.dismiss()
+    private fun setupActivePoll() {
+        binding.btnVoteNow.setOnClickListener {
+            when (currentPollState) {
+                MainPollState.NO_POLL -> {
+                    Toast.makeText(this, "Belum ada polling yang aktif saat ini.", Toast.LENGTH_SHORT).show()
+                }
+                MainPollState.ACTIVE -> {
+                    startActivity(Intent(this, VotingActivity::class.java))
+                }
+                MainPollState.VOTED -> {
+                    VonicDialog.showFlash(
+                        activity = this,
+                        message = "Anda sudah berpartisipasi pada polling ini. Lihat detail pilihan Anda di halaman Riwayat.",
+                        type = VonicDialog.FlashType.INFO
+                    )
+                }
+                MainPollState.COUNTING -> {
+                    VonicDialog.showFlash(
+                        activity = this,
+                        message = "Suara sedang dalam proses perhitungan oleh panitia.",
+                        type = VonicDialog.FlashType.INFO
+                    )
+                }
+                MainPollState.RESULT -> {
+                    val poll = currentMainPoll ?: return@setOnClickListener
+                    showPollResultFromApi(poll)
+                }
             }
-            .setNegativeButton("Batal", null)
-            .show()
+        }
+    }
+
+    private fun showPollResultFromApi(poll: Poll) {
+        lifecycleScope.launch {
+            VonicRepository.pollHasil(poll.id)
+                .onSuccess { data ->
+                    val participants = poll.totalVoters ?: poll.partisipasi?.size ?: 0
+                    val hasilPaket = (data["hasil_paket_wisata"] as? List<*>)
+                        ?.filterIsInstance<Map<*, *>>()
+                        .orEmpty()
+                    val hasilKaos = (data["hasil_desain_kaos"] as? List<*>)
+                        ?.filterIsInstance<Map<*, *>>()
+                        .orEmpty()
+                    val topPaket = hasilPaket.maxByOrNull { (it["jumlah_suara"] as? Number)?.toInt() ?: 0 }
+                    val topKaos = hasilKaos.maxByOrNull { (it["jumlah_suara"] as? Number)?.toInt() ?: 0 }
+                    val destName = ((topPaket?.get("paket_wisata") as? Map<*, *>)?.get("nama_destinasi") as? String)
+                        ?: "Lihat ringkasan di Riwayat"
+                    val kaosName = ((topKaos?.get("desain_kaos") as? Map<*, *>)?.get("nama_desain") as? String)
+                        ?: "-"
+
+                    VonicDialog.showVoteResult(
+                        activity = this@MainActivity,
+                        eventTitle = poll.title,
+                        destination = destName,
+                        details = "Periode: ${formatDateRange(poll.startDate, poll.endDate)}",
+                        shirtChoice = kaosName,
+                        participants = "$participants Sivitas",
+                        rating = "-"
+                    )
+                }
+                .onFailure {
+                    Toast.makeText(this@MainActivity, "Gagal memuat hasil polling", Toast.LENGTH_SHORT).show()
+                }
+        }
     }
 
     /**
@@ -287,29 +613,6 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(this, HistoryActivity::class.java))
         }
 
-        binding.btnViewHistoryResult1.setOnClickListener {
-            VonicDialog.showVoteResult(
-                activity = this,
-                eventTitle = "Piknik Sivitas DTEDI 2025",
-                destination = "Pantai Menganti & Goa Jatijajar",
-                details = "Kebumen, Jawa Tengah � Jarak 140 Km � Durasi 2 Hari 1 Malam",
-                shirtChoice = "Kaos Desain A (Navy Blue)",
-                participants = "200 Sivitas",
-                rating = "4.8"
-            )
-        }
-
-        binding.btnViewHistoryResult2.setOnClickListener {
-            VonicDialog.showVoteResult(
-                activity = this,
-                eventTitle = "Piknik Sivitas DTEDI 2024",
-                destination = "Kaliurang Park & Lava Tour Merapi",
-                details = "Sleman, D.I. Yogyakarta � Jarak 35 Km � Durasi 1 Hari",
-                shirtChoice = "Kaos Desain B (Light Gray)",
-                participants = "185 Sivitas",
-                rating = "4.7"
-            )
-        }
     }
 
     private fun setupBottomNavigation() {

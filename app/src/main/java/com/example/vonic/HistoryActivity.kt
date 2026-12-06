@@ -1,37 +1,57 @@
 package com.example.vonic
 
+import android.content.Intent
 import android.os.Bundle
 import android.view.View
+import android.widget.TextView
 import android.widget.Toast
-import android.content.Intent
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.lifecycle.lifecycleScope
 import com.example.vonic.databinding.ActivityHistoryBinding
+import kotlinx.coroutines.launch
+import kotlin.math.ceil
+import kotlin.math.max
 
 class HistoryActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityHistoryBinding
+    private var historyList: List<VoteHistory> = emptyList()
     private var currentPage = 1
-    private val maxPages = 6
+    private var maxPages = 1
+    private val pageSize = 3
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        if (TokenStore.load(this) == null) {
+            startActivity(Intent(this, LoginActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+            })
+            finish()
+            return
+        }
+
         binding = ActivityHistoryBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
         setupWindowInsets()
         setupHeader()
         setupPagination()
-        setupHistoryCards()
         setupBottomNavigation()
+        loadData()
     }
 
-    /**
-     * Mencegah overlap status bar / camera punch-hole dan gesture navigation bar.
-     */
+    override fun onResume() {
+        super.onResume()
+        if (TokenStore.load(this) != null) {
+            loadData()
+        }
+    }
+
     private fun setupWindowInsets() {
         val originalHeaderPaddingTop = binding.headerBar.paddingTop
         val originalNavPaddingBottom = binding.bottomNavigation.paddingBottom
@@ -49,10 +69,10 @@ class HistoryActivity : AppCompatActivity() {
     }
 
     private fun setupHeader() {
-        // Format nama ringkas: kata pertama + inisial huruf pertama kata terakhir (Melisa D.)
-        binding.tvUserName.text = formatDisplayName("Melisa Danuar, S.Kom")
+        val prefs = getSharedPreferences("vonic_prefs", MODE_PRIVATE)
+        val userName = prefs.getString("user_name", "Pengguna") ?: "Pengguna"
+        binding.tvUserName.text = formatDisplayName(userName)
 
-        // Sinkronisasi lebar dropdown agar selalu sama persis dengan lebar chip nama
         binding.userProfileChip.post {
             if (binding.userProfileChip.width > 0) {
                 val params = binding.profileDropdownCard.layoutParams
@@ -63,11 +83,7 @@ class HistoryActivity : AppCompatActivity() {
 
         binding.btnNotification.setOnClickListener {
             hideProfileDropdown()
-            AlertDialog.Builder(this)
-                .setTitle("Notifikasi")
-                .setMessage("Belum ada notifikasi baru untuk pemilihan ini.")
-                .setPositiveButton("Tutup", null)
-                .show()
+            showNotificationsDialog()
         }
 
         binding.userProfileChip.setOnClickListener {
@@ -76,8 +92,7 @@ class HistoryActivity : AppCompatActivity() {
 
         binding.menuProfile.setOnClickListener {
             hideProfileDropdown()
-            val intent = Intent(this, ProfileActivity::class.java)
-            startActivity(intent)
+            startActivity(Intent(this, ProfileActivity::class.java))
         }
 
         binding.menuLogout.setOnClickListener {
@@ -90,12 +105,16 @@ class HistoryActivity : AppCompatActivity() {
                 negativeText = "Batal",
                 isDanger = true
             ) {
-                TokenStore.clear(this)
-                val intent = Intent(this, LoginActivity::class.java).apply {
-                    flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                lifecycleScope.launch {
+                    VonicRepository.logout()
+                    TokenStore.clear(this@HistoryActivity)
+                    getSharedPreferences("vonic_prefs", MODE_PRIVATE).edit().clear().apply()
+                    val intent = Intent(this@HistoryActivity, LoginActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+                    }
+                    startActivity(intent)
+                    finish()
                 }
-                startActivity(intent)
-                finish()
             }
         }
 
@@ -104,6 +123,155 @@ class HistoryActivity : AppCompatActivity() {
                 hideProfileDropdown()
             }
             false
+        }
+    }
+
+    private fun showNotificationsDialog() {
+        lifecycleScope.launch {
+            VonicRepository.notifications(limit = 5)
+                .onSuccess { res ->
+                    val msg = if (res.data.isEmpty()) {
+                        "Belum ada notifikasi baru."
+                    } else {
+                        res.data.joinToString("\n\n") { item ->
+                            val badge = if (item.read) "" else "[Baru] "
+                            "$badge${item.title}\n${item.message} (${item.time ?: "-"})"
+                        }
+                    }
+                    VonicDialog.showNotifications(
+                        activity = this@HistoryActivity,
+                        title = "Notifikasi (${res.unreadCount} belum dibaca)",
+                        message = msg,
+                        showMarkRead = res.unreadCount > 0
+                    ) {
+                        lifecycleScope.launch {
+                            VonicRepository.markAllNotificationsRead()
+                            VonicDialog.showFlash(
+                                activity = this@HistoryActivity,
+                                message = "Semua notifikasi ditandai sudah dibaca.",
+                                type = VonicDialog.FlashType.SUCCESS
+                            )
+                        }
+                    }
+                }
+                .onFailure {
+                    VonicDialog.showNotifications(
+                        activity = this@HistoryActivity,
+                        title = "Notifikasi",
+                        message = "Gagal memuat notifikasi dari server."
+                    )
+                }
+        }
+    }
+
+    private fun loadData() {
+        lifecycleScope.launch {
+            VonicRepository.me().onSuccess { user ->
+                val displayName = user.name?.takeIf { it.isNotBlank() } ?: user.email
+                binding.tvUserName.text = formatDisplayName(displayName)
+            }
+
+            VonicRepository.history()
+                .onSuccess { list ->
+                    historyList = list
+                    maxPages = max(1, ceil(list.size / pageSize.toDouble()).toInt())
+                    if (currentPage > maxPages) currentPage = maxPages
+                    renderCurrentPage()
+                }
+                .onFailure {
+                    historyList = emptyList()
+                    maxPages = 1
+                    currentPage = 1
+                    renderCurrentPage()
+                    binding.tvHistoryEmpty.text = "Gagal memuat riwayat voting dari server."
+                }
+        }
+    }
+
+    private fun renderCurrentPage() {
+        updatePaginationUI()
+
+        if (historyList.isEmpty()) {
+            binding.tvHistoryEmpty.visibility = View.VISIBLE
+            binding.tvHistoryEmpty.text = "Belum ada riwayat voting."
+            binding.historyCard1.visibility = View.GONE
+            binding.historyCard2.visibility = View.GONE
+            binding.historyCard3.visibility = View.GONE
+            return
+        }
+
+        binding.tvHistoryEmpty.visibility = View.GONE
+        val start = (currentPage - 1) * pageSize
+        val pageItems = historyList.drop(start).take(pageSize)
+
+        bindCardSlot(
+            item = pageItems.getOrNull(0),
+            card = binding.historyCard1,
+            tvTitle = binding.tvHistoryTitle1,
+            tvPeriod = binding.tvHistoryPeriod1,
+            tvStatus = binding.tvHistoryParticipants1,
+            btnView = binding.btnViewHistory1
+        )
+        bindCardSlot(
+            item = pageItems.getOrNull(1),
+            card = binding.historyCard2,
+            tvTitle = binding.tvHistoryTitle2,
+            tvPeriod = binding.tvHistoryPeriod2,
+            tvStatus = binding.tvHistoryParticipants2,
+            btnView = binding.btnViewHistory2
+        )
+        bindCardSlot(
+            item = pageItems.getOrNull(2),
+            card = binding.historyCard3,
+            tvTitle = binding.tvHistoryTitle3,
+            tvPeriod = binding.tvHistoryPeriod3,
+            tvStatus = binding.tvHistoryParticipants3,
+            btnView = binding.btnViewHistory3
+        )
+    }
+
+    private fun bindCardSlot(
+        item: VoteHistory?,
+        card: View,
+        tvTitle: TextView,
+        tvPeriod: TextView,
+        tvStatus: TextView,
+        btnView: View
+    ) {
+        if (item == null) {
+            card.visibility = View.GONE
+            return
+        }
+        card.visibility = View.VISIBLE
+        val title = item.periodePolling?.title ?: "Periode #${item.pollId}"
+        val destName = item.paketWisata?.name ?: "-"
+        val shirtName = item.desainKaos?.name ?: "-"
+        val sizesText = item.detailUkuran
+            ?.joinToString(", ") { "${it.ukuranKaos?.kodeUkuran ?: "-"} (${it.jumlah})" }
+            ?.takeIf { it.isNotBlank() } ?: "-"
+        val start = item.periodePolling?.startDate
+        val end = item.periodePolling?.endDate
+        val periodRange = when {
+            !start.isNullOrBlank() && !end.isNullOrBlank() -> "$start s/d $end"
+            !start.isNullOrBlank() -> start
+            !end.isNullOrBlank() -> end
+            else -> "-"
+        }
+
+        tvTitle.text = title
+        tvPeriod.text = periodRange
+        tvStatus.text = item.periodePolling?.status?.replaceFirstChar { it.uppercase() } ?: "Selesai"
+
+        btnView.setOnClickListener {
+            VonicDialog.showVoteResult(
+                activity = this,
+                eventTitle = title,
+                destination = destName,
+                details = "${item.paketWisata?.lokasi ?: "-"} • Kelompok: ${item.pilihanKelompok ?: "-"}\nSubmit: ${item.votedAt ?: "-"}",
+                shirtChoice = "$shirtName (Ukuran: $sizesText)",
+                participants = item.periodePolling?.status ?: "Selesai",
+                rating = item.paketWisata?.rating?.toString() ?: "-"
+            )
         }
     }
 
@@ -155,9 +323,8 @@ class HistoryActivity : AppCompatActivity() {
         binding.btnPrevPage.setOnClickListener {
             if (currentPage > 1) {
                 currentPage--
-                updatePaginationUI()
+                renderCurrentPage()
                 binding.scrollView.smoothScrollTo(0, 0)
-                Toast.makeText(this, "Halaman $currentPage dari $maxPages", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Anda sudah berada di halaman pertama.", Toast.LENGTH_SHORT).show()
             }
@@ -166,9 +333,8 @@ class HistoryActivity : AppCompatActivity() {
         binding.btnNextPage.setOnClickListener {
             if (currentPage < maxPages) {
                 currentPage++
-                updatePaginationUI()
+                renderCurrentPage()
                 binding.scrollView.smoothScrollTo(0, 0)
-                Toast.makeText(this, "Halaman $currentPage dari $maxPages", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "Anda sudah berada di halaman terakhir.", Toast.LENGTH_SHORT).show()
             }
@@ -177,58 +343,17 @@ class HistoryActivity : AppCompatActivity() {
 
     private fun updatePaginationUI() {
         binding.tvPageBadge.text = "$currentPage/$maxPages"
-        binding.btnPrevPage.alpha = if (currentPage == 1) 0.5f else 1.0f
-        binding.btnNextPage.alpha = if (currentPage == maxPages) 0.5f else 1.0f
-    }
-
-    private fun setupHistoryCards() {
-        binding.btnViewHistory1.setOnClickListener {
-            VonicDialog.showVoteResult(
-                activity = this,
-                eventTitle = "Piknik Sivitas DTEDI 2025",
-                destination = "Pantai Menganti & Goa Jatijajar",
-                details = "Kebumen, Jawa Tengah � Jarak 140 Km � Durasi 2 Hari 1 Malam",
-                shirtChoice = "Kaos Desain A (Navy Blue)",
-                participants = "200 Sivitas",
-                rating = "4.8"
-            )
-        }
-
-        binding.btnViewHistory2.setOnClickListener {
-            VonicDialog.showVoteResult(
-                activity = this,
-                eventTitle = "Piknik Sivitas DTEDI 2024",
-                destination = "Kaliurang Park & Lava Tour Merapi",
-                details = "Sleman, D.I. Yogyakarta � Jarak 35 Km � Durasi 1 Hari",
-                shirtChoice = "Kaos Desain B (Light Gray)",
-                participants = "185 Sivitas",
-                rating = "4.7"
-            )
-        }
-
-        binding.btnViewHistory3.setOnClickListener {
-            VonicDialog.showVoteResult(
-                activity = this,
-                eventTitle = "Piknik Sivitas DTEDI 2023",
-                destination = "Pantai Parangtritis & Hutan Pinus Mangunan",
-                details = "Bantul, D.I. Yogyakarta � Jarak 45 Km � Durasi 1 Hari",
-                shirtChoice = "Kaos Desain A (Hitam)",
-                participants = "192 Sivitas",
-                rating = "4.6"
-            )
-        }
+        binding.btnPrevPage.alpha = if (currentPage <= 1) 0.5f else 1.0f
+        binding.btnNextPage.alpha = if (currentPage >= maxPages) 0.5f else 1.0f
     }
 
     private fun setupBottomNavigation() {
-        // Tab Beranda: Kembali ke MainActivity
         binding.navBeranda.setOnClickListener {
             finish()
         }
 
-        // Tab Riwayat: Scroll ke paling atas halaman riwayat ini
         binding.navRiwayat.setOnClickListener {
             binding.scrollView.smoothScrollTo(0, 0)
         }
     }
 }
-

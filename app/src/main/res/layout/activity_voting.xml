@@ -231,6 +231,7 @@
                         android:background="@drawable/bg_radio_unselected" />
 
                     <TextView
+                        android:id="@+id/tvOptionSeparate"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="14dp"
@@ -262,6 +263,7 @@
                         android:background="@drawable/bg_radio_unselected" />
 
                     <TextView
+                        android:id="@+id/tvOptionCombined"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="14dp"
@@ -556,6 +558,7 @@
                             android:layout_weight="1" />
 
                         <TextView
+                            android:id="@+id/tvPackage1Visited"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Dikunjungi: 1"
@@ -603,6 +606,7 @@
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp" />
                             <TextView
+                                android:id="@+id/tvPackage1Duration"
                                 android:text="2 Hari"
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp"
@@ -615,6 +619,7 @@
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp" />
                             <TextView
+                                android:id="@+id/tvPackage1Benefit"
                                 android:text="Bis Pariwisata AC\nMakan 4x &amp; Snack"
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp"
@@ -638,6 +643,7 @@
                             android:textSize="12.5sp" />
 
                         <TextView
+                            android:id="@+id/tvPackage1Cashback"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Rp 550.000"
@@ -766,6 +772,7 @@
                             android:layout_weight="1" />
 
                         <TextView
+                            android:id="@+id/tvPackage2Visited"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Dikunjungi: 2"
@@ -813,7 +820,7 @@
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp" />
                             <TextView
-                                android:id="@+id/tvPackage1Duration"
+                                android:id="@+id/tvPackage2Duration"
                                 android:text="2 Hari"
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp"
@@ -826,6 +833,7 @@
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp" />
                             <TextView
+                                android:id="@+id/tvPackage2Benefit"
                                 android:text="Bis Pariwisata AC\nMakan 4x &amp; Snack"
                                 android:textColor="@color/neutral_text"
                                 android:textSize="11.5sp"
@@ -849,6 +857,7 @@
                             android:textSize="12.5sp" />
 
                         <TextView
+                            android:id="@+id/tvPackage2Cashback"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:text="Rp 500.000"
@@ -1133,6 +1142,7 @@
                                     android:background="@drawable/bg_radio_unselected" />
 
                                 <TextView
+                                    android:id="@+id/tvShirtATitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
@@ -1149,6 +1159,7 @@
                                 android:background="#F5EBE1">
 
                                 <TextView
+                                    android:id="@+id/tvShirtASubtitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center"
@@ -1185,6 +1196,7 @@
                                     android:background="@drawable/bg_radio_unselected" />
 
                                 <TextView
+                                    android:id="@+id/tvShirtBTitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_marginStart="8dp"
@@ -1201,6 +1213,7 @@
                                 android:background="#ECEFF1">
 
                                 <TextView
+                                    android:id="@+id/tvShirtBSubtitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:layout_gravity="center"

@@ -10,7 +10,10 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.ContextCompat
+import com.example.vonic.databinding.DialogLoginEmailBinding
 import com.example.vonic.databinding.DialogVonicConfirmBinding
+import com.example.vonic.databinding.DialogVonicEditProfileBinding
+import com.example.vonic.databinding.DialogVonicNotificationsBinding
 import com.example.vonic.databinding.DialogVonicResultBinding
 import com.example.vonic.databinding.ViewVonicFlashBinding
 
@@ -47,8 +50,11 @@ object VonicDialog {
         if (isDanger) {
             binding.ivConfirmIcon.setImageResource(R.drawable.ic_close)
             binding.ivConfirmIcon.setColorFilter(ContextCompat.getColor(activity, R.color.accent_danger))
-            binding.btnConfirmAction.setBackgroundResource(R.drawable.bg_pill_danger)
-            binding.tvConfirmActionText.setTextColor(ContextCompat.getColor(activity, R.color.accent_danger))
+            binding.btnConfirmAction.setBackgroundResource(R.drawable.bg_button_danger_12dp)
+            binding.tvConfirmActionText.setTextColor(ContextCompat.getColor(activity, R.color.neutral_white))
+        } else {
+            binding.btnConfirmAction.setBackgroundResource(R.drawable.bg_button_primary)
+            binding.tvConfirmActionText.setTextColor(ContextCompat.getColor(activity, R.color.neutral_white))
         }
 
         binding.btnCloseConfirm.setOnClickListener { dialog.dismiss() }
@@ -90,6 +96,100 @@ object VonicDialog {
         binding.btnCloseResult.setOnClickListener { dialog.dismiss() }
         binding.btnDoneResult.setOnClickListener { dialog.dismiss() }
 
+        dialog.show()
+    }
+
+    /**
+     * Pop-up Login Email UGM (konsisten 12dp & putih)
+     */
+    fun showEmailLogin(
+        activity: Activity,
+        onSubmit: (String) -> Unit
+    ) {
+        val binding = DialogLoginEmailBinding.inflate(LayoutInflater.from(activity))
+        val dialog = AlertDialog.Builder(activity)
+            .setView(binding.root)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        binding.btnCloseLoginDialog.setOnClickListener { dialog.dismiss() }
+        binding.btnDialogCancel.setOnClickListener { dialog.dismiss() }
+        binding.btnDialogSubmit.setOnClickListener {
+            val email = binding.etLoginEmail.text?.toString()?.trim().orEmpty()
+            if (email.isBlank()) {
+                showFlash(activity, "Email UGM wajib diisi.", FlashType.WARNING)
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            onSubmit(email)
+        }
+        dialog.show()
+    }
+
+    /**
+     * Pop-up Notifikasi (konsisten 12dp & putih)
+     */
+    fun showNotifications(
+        activity: Activity,
+        title: String,
+        message: String,
+        showMarkRead: Boolean = false,
+        onMarkRead: (() -> Unit)? = null
+    ) {
+        val binding = DialogVonicNotificationsBinding.inflate(LayoutInflater.from(activity))
+        val dialog = AlertDialog.Builder(activity)
+            .setView(binding.root)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        binding.tvNotifTitle.text = title
+        binding.tvNotifMessage.text = message
+        binding.btnNotifMarkRead.visibility = if (showMarkRead) View.VISIBLE else View.GONE
+
+        binding.btnCloseNotif.setOnClickListener { dialog.dismiss() }
+        binding.btnNotifClose.setOnClickListener { dialog.dismiss() }
+        binding.btnNotifMarkRead.setOnClickListener {
+            dialog.dismiss()
+            onMarkRead?.invoke()
+        }
+        dialog.show()
+    }
+
+    /**
+     * Pop-up Edit Profil (konsisten 12dp & putih)
+     */
+    fun showEditProfile(
+        activity: Activity,
+        user: User?,
+        onSave: (nama: String, noTelp: String?, pekerjaan: String?, unitKerja: String?) -> Unit
+    ) {
+        val binding = DialogVonicEditProfileBinding.inflate(LayoutInflater.from(activity))
+        val dialog = AlertDialog.Builder(activity)
+            .setView(binding.root)
+            .create()
+        dialog.window?.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+
+        binding.etEditName.setText(user?.name ?: "")
+        binding.etEditPhone.setText(user?.noTelp ?: "")
+        binding.etEditJob.setText(user?.pekerjaan ?: "")
+        binding.etEditUnit.setText(user?.unitKerja ?: "")
+
+        binding.btnCloseEditProfile.setOnClickListener { dialog.dismiss() }
+        binding.btnEditCancel.setOnClickListener { dialog.dismiss() }
+        binding.btnEditSave.setOnClickListener {
+            val nama = binding.etEditName.text?.toString()?.trim().orEmpty()
+            if (nama.isBlank()) {
+                showFlash(activity, "Nama lengkap tidak boleh kosong.", FlashType.WARNING)
+                return@setOnClickListener
+            }
+            dialog.dismiss()
+            onSave(
+                nama,
+                binding.etEditPhone.text?.toString()?.trim(),
+                binding.etEditJob.text?.toString()?.trim(),
+                binding.etEditUnit.text?.toString()?.trim()
+            )
+        }
         dialog.show()
     }
 
